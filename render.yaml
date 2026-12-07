@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: zorwyn
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: python main.py
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: BOT_NAME
+        value: Zorwyn
+      - key: BOT_PREFIX
+        value: "&"
+      - key: BOT_STATUS_TYPE
+        value: streaming
+      - key: LAVALINK_HOST
+        value: lavalink.jirayu.net
+      - key: LAVALINK_PORT
+        value: "443"
+      - key: LAVALINK_SECURE
+        value: "true"
+      # Secrets: set these in the Render dashboard (Environment tab).
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: CLIENT_ID
+        sync: false
+      # Optional: Discord OAuth2 Client Secret for the Music Activity (not the bot token).
+      - key: CLIENT_SECRET
+        sync: false
+      - key: DEVELOPER_ID
+        sync: false
+      - key: LAVALINK_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false

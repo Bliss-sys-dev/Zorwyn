@@ -1,0 +1,2384 @@
+import discord
+from discord.ext import commands
+from utils.config import OWNER_IDS, SUPPORT_SERVER as SUPPORT_SERVER_URL
+from discord.ui import (
+    LayoutView, Container, Section, TextDisplay, Separator,
+    Thumbnail, ActionRow, Button, Select
+)
+import aiosqlite
+import asyncio
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+
+ACCENT_COLOR = 0x000000
+
+DB_PATH = "db/anti.db"
+
+SECURITY_ROLE_NAME = "Unbypassable Security [X+]"
+
+MIN_MEMBER_COUNT = 2
+
+from vision.emojis import E as _EMGR
+
+_KEY_MAP = {
+    "CHECK": "SUCCESS", "CROSS": "ERROR", "ENABLED": "ENABLED",
+    "DISABLED": "DISABLED", "GEARS": "LOADING", "INFO": "INFO",
+    "SHIELD": "SECURITY", "ARROW": "ARROW", "WARN": "WARNING",
+    "LOCK": "LOCK", "RECOVERY": "LOADING", "LOG": "ARROW",
+    "WHITELIST": "ARROW", "TIMER": "ARROW", "LOADING": "LOADING",
+    "USER": "USER", "BOT": "ARROW", "ROLE": "ROLE",
+}
+
+def E(key: str) -> str:
+    return _EMGR[_KEY_MAP.get(key, key)]
+
+FILTER_META = {
+    "ban":        "Ban",
+    "kick":       "Kick",
+    "prune":      "Prune",
+    "memup":      "Member Update",
+    "rlcr":       "Role Create",
+    "rldl":       "Role Delete",
+    "rlup":       "Role Update",
+    "chcr":       "Channel Create",
+    "chdl":       "Channel Delete",
+    "chup":       "Channel Update",
+    "webhookcr":  "Webhook Create",
+    "webhookdl":  "Webhook Delete",
+    "webhookup":  "Webhook Update",
+    "botadd":     "Bot Add",
+    "serverup":   "Guild Update",
+    "meneve":     "Mention Spam",
+}
+
+FILTERS_ROW1 = ["ban", "kick", "prune", "memup", "rlcr", "rldl", "rlup", "chcr"]
+FILTERS_ROW2 = ["chdl", "chup", "webhookcr", "webhookdl", "webhookup", "botadd", "serverup", "meneve"]
+
+PUNISHMENTS = ["ban", "kick", "stripstaff", "timeout", "logonly"]
+DEFAULT_PUNISHMENT = "ban"
+
+PUNISHMENT_META = {
+    "ban":        ("Ban",         "Permanently bans the offender."),
+    "kick":       ("Kick",        "Removes the offender; they can rejoin."),
+    "stripstaff": ("Strip Staff", "Removes every role that carries dangerous permissions."),
+    "timeout":    ("Timeout",     "Mutes the offender for the configured duration."),
+    "logonly":    ("Log Only",    "Records the incident but takes no action."),
+}
+
+# (actions allowed, window in seconds). The offender is punished once they
+# reach `count` actions inside `window` seconds. (1, 10) == instant, which is
+# the original behaviour, so existing servers behave exactly as before.
+DEFAULT_LIMIT = (1, 10)
+DEFAULT_LIMITS = {"meneve": (3, 10)}
+LIMIT_MIN, LIMIT_MAX = 1, 15
+WINDOW_MIN, WINDOW_MAX = 5, 600
+WINDOW_CHOICES = [5, 10, 15, 30, 60, 120, 300]
+
+DEFAULT_TIMEOUT_MIN = 60
+TIMEOUT_CHOICES = [10, 60, 360, 1440, 10080]   # minutes
+MAX_TIMEOUT_MIN = 28 * 24 * 60                 # Discord's hard cap
+
+
+# Extra per-server settings (added after the first release, so they are
+# migrated into existing databases with ALTER TABLE).
+SETTINGS_EXTRA_COLUMNS = {
+    "auto_restore":    "BOOLEAN DEFAULT 1",
+    "auto_panic":      "BOOLEAN DEFAULT 0",
+    "panic_threshold": "INTEGER DEFAULT 3",
+    "raid_enabled":    "BOOLEAN DEFAULT 0",
+    "raid_joins":      "INTEGER DEFAULT 8",
+    "raid_window":     "INTEGER DEFAULT 10",
+    "raid_action":     "TEXT DEFAULT 'kick'",
+    "raid_min_age":    "INTEGER DEFAULT 0",
+}
+DEFAULT_SETTINGS = {
+    "dm_owner": False, "timeout_minutes": 60,
+    "auto_restore": True, "auto_panic": False, "panic_threshold": 3,
+    "raid_enabled": False, "raid_joins": 8, "raid_window": 10,
+    "raid_action": "kick", "raid_min_age": 0,
+}
+BOOL_SETTINGS = ("dm_owner", "auto_restore", "auto_panic", "raid_enabled")
+RAID_ACTIONS = ["kick", "ban", "timeout", "logonly"]
+PANIC_THRESHOLD_RANGE = (2, 10)
+AUTO_PANIC_WINDOW = 60          # seconds in which incidents are counted
+
+
+def default_limit(filter_key: str) -> tuple:
+    return DEFAULT_LIMITS.get(filter_key, DEFAULT_LIMIT)
+
+
+def _norm(text: str) -> str:
+    return "".join(ch for ch in text.lower() if ch.isalnum())
+
+
+def resolve_filter(text: str):
+    """Accept a filter key ('chdl') or its label ('Channel Delete')."""
+    if not text:
+        return None
+    t = _norm(text)
+    for key, label in FILTER_META.items():
+        if t == _norm(key) or t == _norm(label):
+            return key
+    return None
+
+
+def fmt_seconds(sec: int) -> str:
+    if sec < 60:
+        return f"{sec}s"
+    if sec < 3600:
+        return f"{sec // 60}m" + (f" {sec % 60}s" if sec % 60 else "")
+    return f"{sec // 3600}h"
+
+
+def fmt_minutes(mins: int) -> str:
+    if mins < 60:
+        return f"{mins}m"
+    if mins < 1440:
+        return f"{mins // 60}h"
+    return f"{mins // 1440}d"
+
+
+def trigger_text(count: int, window: int) -> str:
+    if count <= 1:
+        return "instantly, on the first action"
+    return f"after **{count}** actions within **{fmt_seconds(window)}**"
+
+
+def build_preset(name: str):
+    """Return (filters, punishments, limits) for a preset, or None."""
+    keys = list(FILTER_META)
+    if name == "strict":
+        filters = {k: True for k in keys}
+        punish = {k: "ban" for k in keys}
+        limits = {k: (1, 10) for k in keys}
+        limits["meneve"] = (2, 10)
+        return filters, punish, limits
+
+    if name == "balanced":
+        filters = {k: True for k in keys}
+        punish = {k: "stripstaff" for k in keys}
+        limits = {k: (3, 15) for k in keys}
+        for k in ("ban", "kick", "rldl", "chdl", "prune", "botadd", "serverup"):
+            punish[k] = "ban"
+        for k in ("rldl", "chdl"):
+            limits[k] = (2, 15)
+        for k in ("prune", "botadd", "serverup"):
+            limits[k] = (1, 10)
+        for k in ("webhookcr", "webhookdl", "webhookup", "memup"):
+            limits[k] = (2, 15)
+        punish["meneve"] = "timeout"
+        limits["meneve"] = (3, 10)
+        return filters, punish, limits
+
+    if name == "chill":
+        on = {"ban", "kick", "prune", "rldl", "chdl", "botadd", "serverup", "webhookdl", "meneve"}
+        filters = {k: (k in on) for k in keys}
+        punish = {k: "stripstaff" for k in keys}
+        limits = {k: (5, 30) for k in keys}
+        for k in ("rldl", "chdl", "webhookdl"):
+            limits[k] = (3, 30)
+        for k in ("prune", "botadd", "serverup"):
+            limits[k] = (1, 10)
+        punish["botadd"] = "kick"
+        punish["serverup"] = "timeout"
+        punish["webhookdl"] = "timeout"
+        punish["meneve"] = "timeout"
+        limits["meneve"] = (5, 10)
+        return filters, punish, limits
+
+    return None
+
+
+PRESET_INFO = {
+    "strict":   ("Strict",   "Zero tolerance. Every filter on, instant ban."),
+    "balanced": ("Balanced", "Recommended. Bans for destructive acts, strips staff for noisy ones."),
+    "chill":    ("Chill",    "Light touch. Only major threats, tolerant limits, softer punishments."),
+}
+
+
+def _toggle_emoji(state: bool) -> str:
+    return E("ENABLED") if state else E("DISABLED")
+
+
+def _build_filter_text(enabled_map: dict) -> str:
+    def line(key):
+        return f"{E('ARROW')} **{FILTER_META[key]} :** {_toggle_emoji(enabled_map.get(key, False))}"
+    block1 = "\n".join(line(k) for k in FILTERS_ROW1)
+    block2 = "\n".join(line(k) for k in FILTERS_ROW2)
+    return f"**Filters [1]:**\n{block1}\n\n**Filters [2]:**\n{block2}"
+
+
+def _build_wl_text(target_mention: str, target_name: str, state_map: dict, count: int, target_type: str) -> str:
+    def line(k):
+        return f"{E('ARROW')} **{FILTER_META[k]} :** {_toggle_emoji(state_map.get(k, False))}"
+    r1 = "\n".join(line(k) for k in FILTERS_ROW1)
+    r2 = "\n".join(line(k) for k in FILTERS_ROW2)
+
+    if target_type == "role":
+        intro = (
+            f"*Manage **{target_mention}'s** role whitelist for the **Antinuke Filter** "
+            f"to make all role members immune*"
+        )
+    elif target_type == "bot":
+        intro = (
+            f"*Manage **{target_mention}'s** bot whitelist for the **Antinuke Filter** "
+            f"to make this bot immune*"
+        )
+    else:
+        intro = (
+            f"*Manage **{target_mention}'s** whitelist for the **Antinuke Filter** "
+            f"to make them immune*"
+        )
+
+    return (
+        f"{intro}\n\n"
+        f"**Whitelisted Filters [1] :**\n{r1}\n\n"
+        f"**Whitelisted Filters [2] :**\n{r2}"
+    )
+
+
+class DBManager:
+    _instance = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance.db = None
+        return cls._instance
+
+    async def connect(self):
+        if self.db is None:
+            Path("db").mkdir(exist_ok=True)
+            self.db = await aiosqlite.connect(DB_PATH)
+            await self._setup_tables()
+        return self.db
+
+    async def _setup_tables(self):
+        await self.db.execute("""
+            CREATE TABLE IF NOT EXISTS antinuke (
+                guild_id INTEGER PRIMARY KEY,
+                status   BOOLEAN DEFAULT FALSE
+            )
+        """)
+
+        filter_cols = " ".join(f"{k} BOOLEAN DEFAULT FALSE," for k in FILTER_META)
+        await self.db.execute(f"""
+            CREATE TABLE IF NOT EXISTS antinuke_filters (
+                guild_id INTEGER PRIMARY KEY,
+                {filter_cols.rstrip(',')}
+            )
+        """)
+
+        punish_cols = " ".join(f"{k} TEXT DEFAULT '{DEFAULT_PUNISHMENT}'," for k in FILTER_META)
+        await self.db.execute(f"""
+            CREATE TABLE IF NOT EXISTS antinuke_punishments (
+                guild_id INTEGER PRIMARY KEY,
+                {punish_cols.rstrip(',')}
+            )
+        """)
+
+        await self.db.execute("""
+            CREATE TABLE IF NOT EXISTS extraowners (
+                guild_id INTEGER,
+                owner_id INTEGER,
+                PRIMARY KEY (guild_id, owner_id)
+            )
+        """)
+
+        wl_cols = " ".join(f"{k} BOOLEAN DEFAULT FALSE," for k in FILTER_META)
+        await self.db.execute(f"""
+            CREATE TABLE IF NOT EXISTS antinuke_whitelist (
+                guild_id    INTEGER,
+                user_id     INTEGER,
+                target_type TEXT DEFAULT 'user',
+                {wl_cols}
+                PRIMARY KEY (guild_id, user_id)
+            )
+        """)
+
+        async with self.db.execute(
+            "PRAGMA table_info(antinuke_whitelist)"
+        ) as cur:
+            existing_cols = [row[1] for row in await cur.fetchall()]
+
+        if "target_type" not in existing_cols:
+            try:
+                await self.db.execute(
+                    "ALTER TABLE antinuke_whitelist "
+                    "ADD COLUMN target_type TEXT DEFAULT 'user'"
+                )
+                print("[AntiNuke DB] Migrated: added 'target_type' column.")
+            except Exception as e:
+                print(f"[AntiNuke DB] Migration error: {e}")
+
+        role_wl_cols = " ".join(f"{k} BOOLEAN DEFAULT FALSE," for k in FILTER_META)
+        await self.db.execute(f"""
+            CREATE TABLE IF NOT EXISTS antinuke_role_whitelist (
+                guild_id INTEGER,
+                role_id  INTEGER,
+                {role_wl_cols}
+                PRIMARY KEY (guild_id, role_id)
+            )
+        """)
+
+        await self.db.execute("""
+            CREATE TABLE IF NOT EXISTS antinuke_logs (
+                guild_id   INTEGER PRIMARY KEY,
+                channel_id INTEGER
+            )
+        """)
+
+        await self.db.execute("""
+            CREATE TABLE IF NOT EXISTS antinuke_limits (
+                guild_id     INTEGER,
+                filter_key   TEXT,
+                limit_count  INTEGER,
+                window_sec   INTEGER,
+                PRIMARY KEY (guild_id, filter_key)
+            )
+        """)
+
+        await self.db.execute("""
+            CREATE TABLE IF NOT EXISTS antinuke_settings (
+                guild_id        INTEGER PRIMARY KEY,
+                dm_owner        BOOLEAN DEFAULT 0,
+                timeout_minutes INTEGER DEFAULT 60
+            )
+        """)
+        async with self.db.execute("PRAGMA table_info(antinuke_settings)") as cur:
+            have = {row[1] for row in await cur.fetchall()}
+        for col, ddl in SETTINGS_EXTRA_COLUMNS.items():
+            if col not in have:
+                try:
+                    await self.db.execute(f"ALTER TABLE antinuke_settings ADD COLUMN {col} {ddl}")
+                except Exception as e:
+                    if "duplicate column name" not in str(e).lower():
+                        print(f"[AntiNuke DB] settings migration error ({col}): {e}")
+
+        await self.db.execute("""
+            CREATE TABLE IF NOT EXISTS antinuke_panic (
+                guild_id INTEGER PRIMARY KEY,
+                active   BOOLEAN DEFAULT 0,
+                since    INTEGER,
+                reason   TEXT,
+                locked   TEXT
+            )
+        """)
+
+        await self.db.execute("""
+            CREATE TABLE IF NOT EXISTS antinuke_incidents (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                guild_id   INTEGER,
+                user_id    INTEGER,
+                filter_key TEXT,
+                action     TEXT,
+                punishment TEXT,
+                success    BOOLEAN,
+                outcome    TEXT,
+                ts         INTEGER
+            )
+        """)
+        await self.db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_antinuke_incidents_guild "
+            "ON antinuke_incidents (guild_id, id)"
+        )
+
+        await self.db.commit()
+
+
+async def is_authorized(db, guild: discord.Guild, user_id: int) -> bool:
+    if user_id in OWNER_IDS:
+        return True
+    if user_id == guild.owner_id:
+        return True
+    async with db.execute(
+        "SELECT owner_id FROM extraowners WHERE guild_id = ? AND owner_id = ?",
+        (guild.id, user_id)
+    ) as cur:
+        return bool(await cur.fetchone())
+
+
+async def is_whitelisted(
+    db,
+    guild_id: int,
+    user_id: int,
+    filter_key: str,
+    role_ids: list = None
+) -> bool:
+    async with db.execute(
+        f"SELECT {filter_key} FROM antinuke_whitelist "
+        f"WHERE guild_id = ? AND user_id = ?",
+        (guild_id, user_id)
+    ) as cur:
+        row = await cur.fetchone()
+    if row and row[0]:
+        return True
+
+    if role_ids:
+        for role_id in role_ids:
+            async with db.execute(
+                f"SELECT {filter_key} FROM antinuke_role_whitelist "
+                f"WHERE guild_id = ? AND role_id = ?",
+                (guild_id, role_id)
+            ) as cur:
+                row = await cur.fetchone()
+            if row and row[0]:
+                return True
+
+    return False
+
+
+async def is_filter_enabled(db, guild_id: int, filter_key: str) -> bool:
+    async with db.execute(
+        "SELECT status FROM antinuke WHERE guild_id = ?", (guild_id,)
+    ) as cur:
+        row = await cur.fetchone()
+    if not row or not row[0]:
+        return False
+    async with db.execute(
+        f"SELECT {filter_key} FROM antinuke_filters WHERE guild_id = ?", (guild_id,)
+    ) as cur:
+        row = await cur.fetchone()
+    return bool(row and row[0])
+
+
+async def get_punishment(db, guild_id: int, filter_key: str) -> str:
+    async with db.execute(
+        f"SELECT {filter_key} FROM antinuke_punishments WHERE guild_id = ?", (guild_id,)
+    ) as cur:
+        row = await cur.fetchone()
+    return (row[0] if row and row[0] else DEFAULT_PUNISHMENT)
+
+
+async def get_log_channel(db, guild: discord.Guild):
+    async with db.execute(
+        "SELECT channel_id FROM antinuke_logs WHERE guild_id = ?", (guild.id,)
+    ) as cur:
+        row = await cur.fetchone()
+    if not row:
+        return None
+    return guild.get_channel(row[0])
+
+
+async def get_limit(db, guild_id: int, filter_key: str) -> tuple:
+    async with db.execute(
+        "SELECT limit_count, window_sec FROM antinuke_limits "
+        "WHERE guild_id = ? AND filter_key = ?",
+        (guild_id, filter_key)
+    ) as cur:
+        row = await cur.fetchone()
+    if row and row[0]:
+        return int(row[0]), int(row[1] or default_limit(filter_key)[1])
+    return default_limit(filter_key)
+
+
+async def get_all_limits(db, guild_id: int) -> dict:
+    out = {k: default_limit(k) for k in FILTER_META}
+    async with db.execute(
+        "SELECT filter_key, limit_count, window_sec FROM antinuke_limits "
+        "WHERE guild_id = ?", (guild_id,)
+    ) as cur:
+        for key, cnt, win in await cur.fetchall():
+            if key in FILTER_META and cnt:
+                out[key] = (int(cnt), int(win or default_limit(key)[1]))
+    return out
+
+
+async def set_limit(db, guild_id: int, filter_key: str, count: int, window: int):
+    if filter_key not in FILTER_META:
+        raise ValueError(f"unknown filter {filter_key!r}")
+    count = max(LIMIT_MIN, min(LIMIT_MAX, int(count)))
+    window = max(WINDOW_MIN, min(WINDOW_MAX, int(window)))
+    await db.execute(
+        "INSERT OR REPLACE INTO antinuke_limits "
+        "(guild_id, filter_key, limit_count, window_sec) VALUES (?, ?, ?, ?)",
+        (guild_id, filter_key, count, window)
+    )
+    await db.commit()
+
+
+async def get_all_punishments(db, guild_id: int) -> dict:
+    out = {k: DEFAULT_PUNISHMENT for k in FILTER_META}
+    async with db.execute(
+        "SELECT * FROM antinuke_punishments WHERE guild_id = ?", (guild_id,)
+    ) as cur:
+        row = await cur.fetchone()
+        if row:
+            cols = [d[0] for d in cur.description]
+            for k in FILTER_META:
+                if k in cols and row[cols.index(k)]:
+                    out[k] = row[cols.index(k)]
+    return out
+
+
+async def set_punishments(db, guild_id: int, mapping: dict):
+    """mapping: {filter_key: punishment}. Validates everything first."""
+    for k, v in mapping.items():
+        if k not in FILTER_META:
+            raise ValueError(f"unknown filter {k!r}")
+        if v not in PUNISHMENTS:
+            raise ValueError(f"unknown punishment {v!r}")
+    await db.execute(
+        "INSERT OR IGNORE INTO antinuke_punishments (guild_id) VALUES (?)",
+        (guild_id,)
+    )
+    for k, v in mapping.items():
+        await db.execute(
+            f"UPDATE antinuke_punishments SET {k} = ? WHERE guild_id = ?",
+            (v, guild_id)
+        )
+    await db.commit()
+
+
+async def get_settings(db, guild_id: int) -> dict:
+    cols = list(DEFAULT_SETTINGS)
+    async with db.execute(
+        f"SELECT {', '.join(cols)} FROM antinuke_settings WHERE guild_id = ?",
+        (guild_id,)
+    ) as cur:
+        row = await cur.fetchone()
+    out = dict(DEFAULT_SETTINGS)
+    if not row:
+        return out
+    for col, val in zip(cols, row):
+        if val is None:
+            continue
+        out[col] = bool(val) if col in BOOL_SETTINGS else (
+            val if isinstance(DEFAULT_SETTINGS[col], str) else int(val)
+        )
+    return out
+
+
+async def set_setting(db, guild_id: int, field: str, value):
+    if field not in DEFAULT_SETTINGS:
+        raise ValueError(f"unknown setting {field!r}")
+    if field == "raid_action" and value not in RAID_ACTIONS:
+        raise ValueError(f"unknown raid action {value!r}")
+    if field in BOOL_SETTINGS:
+        value = bool(value)
+    await db.execute(
+        "INSERT OR IGNORE INTO antinuke_settings (guild_id) VALUES (?)", (guild_id,)
+    )
+    await db.execute(
+        f"UPDATE antinuke_settings SET {field} = ? WHERE guild_id = ?",
+        (value, guild_id)
+    )
+    await db.commit()
+
+
+async def get_panic(db, guild_id: int) -> dict:
+    import json as _json
+    async with db.execute(
+        "SELECT active, since, reason, locked FROM antinuke_panic WHERE guild_id = ?",
+        (guild_id,)
+    ) as cur:
+        row = await cur.fetchone()
+    if not row:
+        return {"active": False, "since": None, "reason": None, "locked": {}}
+    try:
+        locked = _json.loads(row[3]) if row[3] else {}
+    except ValueError:
+        locked = {}
+    return {"active": bool(row[0]), "since": row[1], "reason": row[2], "locked": locked}
+
+
+async def save_panic(db, guild_id: int, active: bool, since, reason, locked: dict):
+    import json as _json
+    await db.execute(
+        "INSERT OR REPLACE INTO antinuke_panic (guild_id, active, since, reason, locked) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (guild_id, bool(active), since, reason, _json.dumps(locked))
+    )
+    await db.commit()
+
+
+async def record_incident(
+    db, guild_id: int, user_id: int, filter_key: str,
+    action: str, punishment: str, success: bool, outcome: str
+):
+    import time as _time
+    await db.execute(
+        "INSERT INTO antinuke_incidents "
+        "(guild_id, user_id, filter_key, action, punishment, success, outcome, ts) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (guild_id, user_id, filter_key, action[:200], punishment,
+         bool(success), outcome[:300], int(_time.time()))
+    )
+    # keep the table small: only the newest 100 incidents per server
+    await db.execute(
+        "DELETE FROM antinuke_incidents WHERE guild_id = ? AND id NOT IN "
+        "(SELECT id FROM antinuke_incidents WHERE guild_id = ? "
+        "ORDER BY id DESC LIMIT 100)",
+        (guild_id, guild_id)
+    )
+    await db.commit()
+
+
+async def get_incidents(db, guild_id: int, limit: int = 10) -> list:
+    async with db.execute(
+        "SELECT id, user_id, filter_key, action, punishment, success, outcome, ts "
+        "FROM antinuke_incidents WHERE guild_id = ? ORDER BY id DESC LIMIT ?",
+        (guild_id, limit)
+    ) as cur:
+        return await cur.fetchall()
+
+
+def build_container(
+    bot: commands.Bot,
+    title: str,
+    body: str,
+    footer: str = None,
+    thumbnail_url: str = None
+) -> Container:
+    thumb_url = thumbnail_url or bot.user.display_avatar.url
+    section = Section(
+        TextDisplay(f"# {title}\n{body}"),
+        accessory=Thumbnail(
+            media=discord.UnfurledMediaItem(url=thumb_url),
+            description="Antinuke Panel"
+        )
+    )
+    components = [section, Separator()]
+    if footer:
+        components.append(TextDisplay(f"-# {footer}"))
+    return Container(*components, accent_color=ACCENT_COLOR)
+
+
+def build_simple_container(text: str, footer: str = None) -> Container:
+    components = [TextDisplay(text)]
+    if footer:
+        components.append(Separator())
+        components.append(TextDisplay(f"-# {footer}"))
+    return Container(*components, accent_color=ACCENT_COLOR)
+
+
+class FilterEnableSelect(Select):
+    def __init__(self, db, guild_id: int, enabled_map: dict):
+        self.db = db
+        self.guild_id = guild_id
+        self.enabled_map = dict(enabled_map)
+
+        options = [
+            discord.SelectOption(
+                label=FILTER_META[k],
+                description=f"Toggle the {FILTER_META[k].lower()} filter.",
+                value=k,
+                default=enabled_map.get(k, False)
+            )
+            for k in FILTER_META
+        ]
+        super().__init__(
+            placeholder="Select filters to enable…",
+            min_values=0,
+            max_values=len(options),
+            options=options,
+            custom_id="enable_filters_select"
+        )
+
+    async def callback(self, interaction: discord.Interaction):
+        selected = set(self.values)
+        for key in FILTER_META:
+            self.enabled_map[key] = key in selected
+
+        cols = list(FILTER_META.keys())
+        placeholders = ", ".join(["?"] * (len(cols) + 1))
+        await self.db.execute(
+            f"INSERT OR REPLACE INTO antinuke_filters (guild_id, {', '.join(cols)}) "
+            f"VALUES ({placeholders})",
+            [self.guild_id] + [self.enabled_map[k] for k in cols]
+        )
+        await self.db.commit()
+
+        view: "FilterEnableLayoutView" = self.view
+        view.refresh(self.enabled_map)
+        await interaction.response.edit_message(view=view)
+
+
+class FilterEnableLayoutView(LayoutView):
+    def __init__(self, bot, db, guild_id: int, enabled_map: dict, author_id: int):
+        super().__init__(timeout=120)
+        self.bot = bot
+        self.db = db
+        self.guild_id = guild_id
+        self.author_id = author_id
+        self.enabled_map = dict(enabled_map)
+        self._build()
+
+    def _build(self):
+        self.clear_items()
+
+        section = Section(
+            TextDisplay(
+                f"# {E('SHIELD')}  Enable Antinuke Filters\n"
+                f"*Select the filters you want active. Changes save automatically.*\n\n"
+                + _build_filter_text(self.enabled_map)
+            ),
+            accessory=Thumbnail(
+                media=discord.UnfurledMediaItem(url=self.bot.user.display_avatar.url),
+                description="Filter Panel"
+            )
+        )
+
+        select = FilterEnableSelect(self.db, self.guild_id, self.enabled_map)
+
+        save_btn = Button(
+            label="Save & Done",
+            style=discord.ButtonStyle.success,
+            custom_id="filter_save_done"
+        )
+        save_btn.callback = self._save_done
+
+        container = Container(
+            section,
+            Separator(),
+            ActionRow(select),
+            ActionRow(save_btn),
+            Separator(),
+            TextDisplay("-# Antinuke Filter Configuration"),
+            accent_color=ACCENT_COLOR
+        )
+        self.add_item(container)
+
+    def refresh(self, new_map):
+        self.enabled_map = dict(new_map)
+        self._build()
+
+    async def _save_done(self, interaction: discord.Interaction):
+        self.stop()
+        done_container = build_simple_container(
+            f"{E('CHECK')} **Antinuke filters saved successfully!**",
+            footer="Settings have been updated"
+        )
+        new_view = LayoutView(timeout=None)
+        new_view.add_item(done_container)
+        await interaction.response.edit_message(view=new_view)
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.author_id and interaction.user.id not in OWNER_IDS:
+            denied = build_simple_container(
+                f"{E('CROSS')} You cannot interact with this panel."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(denied)
+            await interaction.response.send_message(view=v, ephemeral=True)
+            return False
+        return True
+
+
+class WhitelistFilterSelect(Select):
+    def __init__(
+        self,
+        db,
+        guild_id: int,
+        target_id: int,
+        state_map: dict,
+        mode: str = "user_bot"
+    ):
+        self.db = db
+        self.guild_id = guild_id
+        self.target_id = target_id
+        self.state_map = dict(state_map)
+        self.mode = mode
+
+        options = [
+            discord.SelectOption(
+                label=FILTER_META[k],
+                description=f"Toggle {FILTER_META[k].lower()} whitelist.",
+                value=k,
+                default=state_map.get(k, False)
+            )
+            for k in FILTER_META
+        ]
+        super().__init__(
+            placeholder="Select filters to whitelist…",
+            min_values=0,
+            max_values=len(options),
+            options=options,
+            custom_id="wl_filter_select"
+        )
+
+    async def callback(self, interaction: discord.Interaction):
+        selected = set(self.values)
+        for k in FILTER_META:
+            self.state_map[k] = k in selected
+
+        if self.mode == "role":
+            cols = ", ".join(f"{k} = ?" for k in FILTER_META)
+            vals = [self.state_map[k] for k in FILTER_META]
+            await self.db.execute(
+                f"UPDATE antinuke_role_whitelist SET {cols} "
+                f"WHERE guild_id = ? AND role_id = ?",
+                vals + [self.guild_id, self.target_id]
+            )
+        else:
+            cols = ", ".join(f"{k} = ?" for k in FILTER_META)
+            vals = [self.state_map[k] for k in FILTER_META]
+            await self.db.execute(
+                f"UPDATE antinuke_whitelist SET {cols} "
+                f"WHERE guild_id = ? AND user_id = ?",
+                vals + [self.guild_id, self.target_id]
+            )
+
+        await self.db.commit()
+
+        view: "WhitelistLayoutView" = self.view
+        view.refresh(self.state_map)
+        await interaction.response.edit_message(view=view)
+
+
+class WhitelistLayoutView(LayoutView):
+    def __init__(
+        self,
+        bot,
+        db,
+        guild_id: int,
+        target,
+        target_type: str,
+        state_map: dict,
+        author_id: int
+    ):
+        super().__init__(timeout=120)
+        self.bot = bot
+        self.db = db
+        self.guild_id = guild_id
+        self.target = target
+        self.target_type = target_type
+        self.author_id = author_id
+        self.state_map = dict(state_map)
+        self._build()
+
+    def _get_mode(self) -> str:
+        return "role" if self.target_type == "role" else "user_bot"
+
+    def _get_avatar(self) -> str:
+        if self.target_type == "role":
+            return self.bot.user.display_avatar.url
+        return self.target.display_avatar.url
+
+    def _get_footer(self) -> str:
+        if self.target_type == "role":
+            return f"Role Whitelist • {self.target.name}"
+        tag = "Bot" if self.target_type == "bot" else "User"
+        return f"{tag} Whitelist • {self.target}"
+
+    def _build(self):
+        self.clear_items()
+        count = sum(1 for v in self.state_map.values() if v)
+
+        body = _build_wl_text(
+            target_mention=self.target.mention,
+            target_name=str(self.target),
+            state_map=self.state_map,
+            count=count,
+            target_type=self.target_type
+        )
+
+        section = Section(
+            TextDisplay(f"# {E('SHIELD')}  Antinuke Whitelist\n{body}"),
+            accessory=Thumbnail(
+                media=discord.UnfurledMediaItem(url=self._get_avatar()),
+                description="Whitelist Panel"
+            )
+        )
+
+        select = WhitelistFilterSelect(
+            self.db,
+            self.guild_id,
+            self.target.id,
+            self.state_map,
+            mode=self._get_mode()
+        )
+
+        all_on_btn = Button(
+            label="Enable All",
+            style=discord.ButtonStyle.success,
+            custom_id="wl_all_on"
+        )
+        all_on_btn.callback = self._all_on
+
+        all_off_btn = Button(
+            label="Disable All",
+            style=discord.ButtonStyle.danger,
+            custom_id="wl_all_off"
+        )
+        all_off_btn.callback = self._all_off
+
+        container = Container(
+            section,
+            Separator(),
+            ActionRow(select),
+            ActionRow(all_on_btn, all_off_btn),
+            Separator(),
+            TextDisplay(f"-# {self._get_footer()}"),
+            accent_color=ACCENT_COLOR
+        )
+        self.add_item(container)
+
+    def refresh(self, new_map):
+        self.state_map = dict(new_map)
+        self._build()
+
+    async def _bulk_update(self, interaction: discord.Interaction, value: bool):
+        for k in FILTER_META:
+            self.state_map[k] = value
+
+        cols = ", ".join(f"{k} = ?" for k in FILTER_META)
+        vals = [value] * len(FILTER_META)
+
+        if self.target_type == "role":
+            await self.db.execute(
+                f"UPDATE antinuke_role_whitelist SET {cols} "
+                f"WHERE guild_id = ? AND role_id = ?",
+                vals + [self.guild_id, self.target.id]
+            )
+        else:
+            await self.db.execute(
+                f"UPDATE antinuke_whitelist SET {cols} "
+                f"WHERE guild_id = ? AND user_id = ?",
+                vals + [self.guild_id, self.target.id]
+            )
+
+        await self.db.commit()
+        self.refresh(self.state_map)
+        await interaction.response.edit_message(view=self)
+
+    async def _all_on(self, interaction: discord.Interaction):
+        await self._bulk_update(interaction, True)
+
+    async def _all_off(self, interaction: discord.Interaction):
+        await self._bulk_update(interaction, False)
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if (
+            interaction.user.id != self.author_id
+            and interaction.user.id not in OWNER_IDS
+        ):
+            denied = build_simple_container(
+                f"{E('CROSS')} You cannot interact with this panel."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(denied)
+            await interaction.response.send_message(view=v, ephemeral=True)
+            return False
+        return True
+
+
+class ConfirmLayoutView(LayoutView):
+    def __init__(self, bot, ctx, title: str, body: str):
+        super().__init__(timeout=60)
+        self.bot = bot
+        self.ctx = ctx
+        self.value = None
+
+        section = Section(
+            TextDisplay(f"# {title}\n{body}"),
+            accessory=Thumbnail(
+                media=discord.UnfurledMediaItem(url=bot.user.display_avatar.url),
+                description="Confirmation"
+            )
+        )
+
+        confirm_btn = Button(
+            label="Confirm",
+            style=discord.ButtonStyle.success,
+            custom_id="confirm_yes"
+        )
+        confirm_btn.callback = self._confirm
+
+        cancel_btn = Button(
+            label="Cancel",
+            style=discord.ButtonStyle.danger,
+            custom_id="confirm_no"
+        )
+        cancel_btn.callback = self._cancel
+
+        container = Container(
+            section,
+            Separator(),
+            ActionRow(confirm_btn, cancel_btn),
+            Separator(),
+            TextDisplay("-# This action requires confirmation"),
+            accent_color=ACCENT_COLOR
+        )
+        self.add_item(container)
+
+    async def _confirm(self, interaction: discord.Interaction):
+        self.value = True
+        self.stop()
+        await interaction.response.defer()
+
+    async def _cancel(self, interaction: discord.Interaction):
+        self.value = False
+        self.stop()
+        await interaction.response.defer()
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user != self.ctx.author and interaction.user.id not in OWNER_IDS:
+            denied = build_simple_container(
+                f"{E('CROSS')} You cannot interact with this."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(denied)
+            await interaction.response.send_message(view=v, ephemeral=True)
+            return False
+        return True
+
+
+class MainPanelView(LayoutView):
+    def __init__(self, bot, active: bool):
+        super().__init__(timeout=None)
+        self.bot = bot
+        self.active = active
+
+    def build(self, filter_map: dict, prefix: str):
+        self.clear_items()
+
+        body = (
+            f"*Your server's Antinuke is one of the most advanced protection systems "
+            f"available. Use `{prefix}antinuke wizard` for recommended settings, or "
+            f"configure manually below.*\n\n"
+            + _build_filter_text(filter_map)
+        )
+
+        section = Section(
+            TextDisplay(f"# {E('SHIELD')}  Setup Antinuke!\n{body}"),
+            accessory=Thumbnail(
+                media=discord.UnfurledMediaItem(url=self.bot.user.display_avatar.url),
+                description="Antinuke Panel"
+            )
+        )
+
+        configure_btn = Button(
+            label="Configure Filters",
+            style=discord.ButtonStyle.secondary,
+            custom_id="open_filter_select",
+            disabled=not self.active
+        )
+        done_btn = Button(
+            label="Setup Done",
+            style=discord.ButtonStyle.success,
+            custom_id="setup_done_btn",
+            disabled=not self.active
+        )
+        customize_btn = Button(
+            label="Customize",
+            style=discord.ButtonStyle.primary,
+            custom_id="open_config_panel"
+        )
+        support_btn = Button(
+            label="Support Server",
+            style=discord.ButtonStyle.link,
+            url=SUPPORT_SERVER_URL
+        )
+
+        status_text = (
+            f"Status: {'Enabled' if self.active else 'Disabled'} • "
+            f"{prefix}antinuke enable/disable • {prefix}antinuke help"
+        )
+
+        container = Container(
+            section,
+            Separator(),
+            ActionRow(configure_btn, customize_btn, done_btn, support_btn),
+            Separator(),
+            TextDisplay(f"-# {status_text}"),
+            accent_color=ACCENT_COLOR
+        )
+        self.add_item(container)
+        return self
+
+
+def _one_line_view(text: str) -> LayoutView:
+    v = LayoutView(timeout=None)
+    v.add_item(build_simple_container(text))
+    return v
+
+
+class AntiNukeCore(commands.Cog):
+
+    def __init__(self, bot):
+        self.bot = bot
+        self.db_manager = DBManager()
+        self.db = None
+        self.bot.loop.create_task(self._init())
+
+    async def _init(self):
+        self.db = await self.db_manager.connect()
+
+    async def _access_denied(self, ctx):
+        container = build_simple_container(
+            f"# {E('LOCK')} Access Restricted\n"
+            f"> Only the **Server Owner** or **Extra Owners** can run this command.",
+            footer=ctx.guild.name
+        )
+        view = LayoutView(timeout=None)
+        view.add_item(container)
+        await ctx.send(view=view)
+
+    async def _get_status(self, guild_id: int) -> bool:
+        async with self.db.execute(
+            "SELECT status FROM antinuke WHERE guild_id = ?", (guild_id,)
+        ) as cur:
+            row = await cur.fetchone()
+        return bool(row and row[0])
+
+    async def _get_filter_map(self, guild_id: int) -> dict:
+        async with self.db.execute(
+            "SELECT * FROM antinuke_filters WHERE guild_id = ?", (guild_id,)
+        ) as cur:
+            row = await cur.fetchone()
+            if not row:
+                return {k: False for k in FILTER_META}
+            cols = [d[0] for d in cur.description]
+        return {k: bool(row[cols.index(k)]) for k in FILTER_META if k in cols}
+
+    async def _get_wl_state(self, guild_id: int, user_id: int) -> dict:
+        async with self.db.execute(
+            "SELECT * FROM antinuke_whitelist WHERE guild_id = ? AND user_id = ?",
+            (guild_id, user_id)
+        ) as cur:
+            row = await cur.fetchone()
+            if not row:
+                return {k: False for k in FILTER_META}
+            cols = [d[0] for d in cur.description]
+        return {k: bool(row[cols.index(k)]) for k in FILTER_META if k in cols}
+
+    async def _get_role_wl_state(self, guild_id: int, role_id: int) -> dict:
+        async with self.db.execute(
+            "SELECT * FROM antinuke_role_whitelist WHERE guild_id = ? AND role_id = ?",
+            (guild_id, role_id)
+        ) as cur:
+            row = await cur.fetchone()
+            if not row:
+                return {k: False for k in FILTER_META}
+            cols = [d[0] for d in cur.description]
+        return {k: bool(row[cols.index(k)]) for k in FILTER_META if k in cols}
+
+
+    @commands.group(
+        name="antinuke",
+        aliases=["security", "anti", "an", "sec"],
+        invoke_without_command=True
+    )
+    @commands.guild_only()
+    @commands.cooldown(1, 4, commands.BucketType.user)
+    async def antinuke(self, ctx):
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        active = await self._get_status(ctx.guild.id)
+        filter_map = await self._get_filter_map(ctx.guild.id)
+
+        view = MainPanelView(self.bot, active).build(filter_map, ctx.prefix)
+        await ctx.send(view=view)
+
+    @antinuke.command(name="help", aliases=["commands", "cmds"])
+    @commands.guild_only()
+    @commands.cooldown(1, 3, commands.BucketType.user)
+    async def antinuke_help(self, ctx):
+        try:
+            from utils.category_help import send_category_help
+            sent = await send_category_help(ctx, "security", self.bot)
+            if not sent:
+                container = build_simple_container(
+                    f"{E('CROSS')} Could not load security help category."
+                )
+                v = LayoutView(timeout=None)
+                v.add_item(container)
+                await ctx.send(view=v)
+        except ImportError:
+            container = build_simple_container(
+                f"{E('CROSS')} Help system not available."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            await ctx.send(view=v)
+
+    @antinuke.command(name="enable")
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_enable(self, ctx):
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        pre = ctx.prefix
+        guild = ctx.guild
+        me = guild.me
+
+        if await self._get_status(guild.id):
+            filter_map = await self._get_filter_map(guild.id)
+            container = build_container(
+                self.bot,
+                title=f"{E('SHIELD')}  Antinuke Already Active",
+                body=(
+                    f"*Antinuke is already running on **{guild.name}**.*\n\n"
+                    + _build_filter_text(filter_map)
+                ),
+                footer=f"To disable use {pre}antinuke disable"
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        steps_done: list[tuple[bool, str]] = []
+        progress_view = LayoutView(timeout=None)
+        progress_container = build_simple_container(
+            f"# {E('GEARS')}  Initializing Antinuke…",
+            footer="Setting up your server protection"
+        )
+        progress_view.add_item(progress_container)
+        msg = await ctx.send(view=progress_view)
+
+        async def step(text: str, ok: bool = True):
+            steps_done.append((ok, text))
+            lines = "\n".join(
+                f"{E('CHECK') if s else E('CROSS')} {t}" for s, t in steps_done
+            )
+            new_view = LayoutView(timeout=None)
+            new_view.add_item(build_simple_container(
+                f"# {E('GEARS')}  Initializing Antinuke…\n{lines}",
+                footer="Setup in progress"
+            ))
+            try:
+                await msg.edit(view=new_view)
+            except discord.HTTPException:
+                pass
+            await asyncio.sleep(0.8)
+
+        await step("Starting quick setup!")
+
+        if not me.guild_permissions.administrator:
+            return await step(
+                "Setup failed — I need **Administrator** permission.", ok=False
+            )
+        await step("Verified bot permissions.")
+
+        # A synthetic security role with no permissions provides no protection.
+        # Do not delete, create, move, or assign arbitrary roles during setup.
+        await step("No extra privileged security role is created; protection uses audited events and configured permissions.")
+
+        await self.db.execute(
+            "INSERT OR REPLACE INTO antinuke (guild_id, status) VALUES (?, ?)",
+            (guild.id, True)
+        )
+        await self.db.commit()
+        await step("Configuration saved to database.")
+        await step("All antinuke modules activated — server is now protected!")
+
+        await asyncio.sleep(1)
+        try:
+            await msg.delete()
+        except discord.HTTPException:
+            pass
+
+        filter_map = await self._get_filter_map(guild.id)
+        view = MainPanelView(self.bot, True).build(filter_map, pre)
+        await ctx.send(view=view)
+
+    @antinuke.command(name="disable")
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_disable(self, ctx):
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        if not await self._get_status(ctx.guild.id):
+            container = build_simple_container(
+                f"# {E('CROSS')} Antinuke Not Enabled\n"
+                f"> Antinuke is not enabled on **{ctx.guild.name}**.\n"
+                f"> Status: {E('DISABLED')}\n"
+                f"> Use `{ctx.prefix}antinuke enable` to activate.",
+                footer=ctx.guild.name
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        view = ConfirmLayoutView(
+            self.bot, ctx,
+            title=f"{E('WARN')} Confirm Disable",
+            body=(
+                f"Are you sure you want to disable antinuke on **{ctx.guild.name}**?\n"
+                f"> This will **clear all filter settings**."
+            )
+        )
+        msg = await ctx.send(view=view)
+        await view.wait()
+
+        if not view.value:
+            cancel_view = LayoutView(timeout=None)
+            cancel_view.add_item(build_simple_container(
+                f"{E('CROSS')} **Action cancelled.**"
+            ))
+            return await msg.edit(view=cancel_view)
+
+        await self.db.execute(
+            "DELETE FROM antinuke WHERE guild_id = ?", (ctx.guild.id,)
+        )
+        await self.db.execute(
+            "DELETE FROM antinuke_filters WHERE guild_id = ?", (ctx.guild.id,)
+        )
+        await self.db.commit()
+
+        done_view = LayoutView(timeout=None)
+        done_view.add_item(build_simple_container(
+            f"# {E('CHECK')} Antinuke Disabled\n"
+            f"> Disabled for **{ctx.guild.name}**.\n"
+            f"> Status: {E('DISABLED')}\n"
+            f"> Re-enable with `{ctx.prefix}antinuke enable`",
+            footer=ctx.guild.name
+        ))
+        await msg.edit(view=done_view)
+
+    @antinuke.command(name="filters", aliases=["filter"])
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_filters(self, ctx):
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        if not await self._get_status(ctx.guild.id):
+            container = build_simple_container(
+                f"{E('CROSS')} Antinuke is not enabled. "
+                f"Use `{ctx.prefix}antinuke enable` first."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        filter_map = await self._get_filter_map(ctx.guild.id)
+        view = FilterEnableLayoutView(
+            self.bot, self.db, ctx.guild.id, filter_map, ctx.author.id
+        )
+        await ctx.send(view=view)
+
+    @antinuke.command(name="wizard")
+    @commands.guild_only()
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    async def antinuke_wizard(self, ctx):
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        all_on = {k: True for k in FILTER_META}
+        all_on["prune"] = False
+        all_on["botadd"] = False
+
+        cols = list(FILTER_META.keys())
+        await self.db.execute(
+            f"INSERT OR REPLACE INTO antinuke_filters (guild_id, {', '.join(cols)}) "
+            f"VALUES ({', '.join(['?'] * (len(cols) + 1))})",
+            [ctx.guild.id] + [all_on[k] for k in cols]
+        )
+        await self.db.execute(
+            "INSERT OR REPLACE INTO antinuke (guild_id, status) VALUES (?, ?)",
+            (ctx.guild.id, True)
+        )
+        await self.db.commit()
+
+        container = build_container(
+            self.bot,
+            title=f"{E('SHIELD')}  Antinuke Wizard Complete!",
+            body=(
+                f"{E('CHECK')} Applied recommended settings for **{ctx.guild.name}**.\n\n"
+                + _build_filter_text(all_on)
+            ),
+            footer=f"Fine-tune with {ctx.prefix}antinuke filters"
+        )
+        v = LayoutView(timeout=None)
+        v.add_item(container)
+        await ctx.send(view=v)
+
+    @antinuke.command(name="logs", aliases=["log"])
+    @commands.guild_only()
+    async def antinuke_logs(self, ctx, channel: discord.TextChannel = None):
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        if not channel:
+            await self.db.execute(
+                "DELETE FROM antinuke_logs WHERE guild_id = ?", (ctx.guild.id,)
+            )
+            await self.db.commit()
+            container = build_simple_container(
+                f"{E('CHECK')} Antinuke logs channel has been **reset**."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        await self.db.execute(
+            "INSERT OR REPLACE INTO antinuke_logs (guild_id, channel_id) VALUES (?, ?)",
+            (ctx.guild.id, channel.id)
+        )
+        await self.db.commit()
+        container = build_simple_container(
+            f"{E('CHECK')} Antinuke logs will now be sent to {channel.mention}"
+        )
+        v = LayoutView(timeout=None)
+        v.add_item(container)
+        await ctx.send(view=v)
+
+
+    # ------------------------------------------------------------------ #
+    #  Customization: control center, report, incidents, presets, quick set
+    # ------------------------------------------------------------------ #
+
+    async def _send_text(self, ctx, text: str, footer: str = None):
+        v = LayoutView(timeout=None)
+        v.add_item(build_simple_container(text, footer=footer))
+        return await ctx.send(view=v)
+
+    @antinuke.command(name="config", aliases=["settings", "customize", "control", "cc"])
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_config(self, ctx, *, filter_name: str = None):
+        """Open the Control Center (optionally jump to one filter)."""
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+        from .antinuke_ui import ConfigLayoutView, load_state
+
+        selected = resolve_filter(filter_name) if filter_name else "ban"
+        if filter_name and not selected:
+            return await self._send_text(
+                ctx, f"{E('CROSS')} Unknown filter `{filter_name}`. "
+                     f"Valid: {', '.join(f'`{k}`' for k in FILTER_META)}"
+            )
+        state = await load_state(self.db, ctx.guild)
+        view = ConfigLayoutView(self.bot, self.db, ctx.guild, ctx.author.id, state, selected)
+        await ctx.send(view=view)
+
+    @antinuke.command(name="status", aliases=["report", "dashboard", "overview", "score"])
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_status(self, ctx):
+        """Security score, active protections, recent incidents."""
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+        from .antinuke_ui import build_status_view, load_state
+
+        state = await load_state(self.db, ctx.guild)
+        incidents = await get_incidents(self.db, ctx.guild.id, 5)
+        async with self.db.execute(
+            "SELECT (SELECT COUNT(*) FROM antinuke_whitelist WHERE guild_id = ?) + "
+            "(SELECT COUNT(*) FROM antinuke_role_whitelist WHERE guild_id = ?)",
+            (ctx.guild.id, ctx.guild.id)
+        ) as cur:
+            wl_count = (await cur.fetchone())[0]
+        async with self.db.execute(
+            "SELECT COUNT(*) FROM extraowners WHERE guild_id = ?", (ctx.guild.id,)
+        ) as cur:
+            eo_count = (await cur.fetchone())[0]
+        await ctx.send(view=build_status_view(
+            self.bot, ctx.guild, state, incidents, wl_count, eo_count, ctx.prefix
+        ))
+
+    @antinuke.command(name="incidents", aliases=["history", "recent", "incident"])
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_incidents(self, ctx):
+        """Show the 10 most recent antinuke incidents."""
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+        from .antinuke_ui import build_incidents_view
+
+        rows = await get_incidents(self.db, ctx.guild.id, 10)
+        await ctx.send(view=build_incidents_view(self.bot, ctx.guild, rows))
+
+    @antinuke.command(name="preset", aliases=["profile", "mode"])
+    @commands.guild_only()
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    async def antinuke_preset(self, ctx, name: str = None):
+        """Apply a ready-made protection profile: strict, balanced or chill."""
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        name = (name or "").lower()
+        if name not in PRESET_INFO:
+            lines = "\n".join(
+                f"{E('ARROW')} `{ctx.prefix}antinuke preset {k}` · **{t}**: {d}"
+                for k, (t, d) in PRESET_INFO.items()
+            )
+            container = build_container(
+                self.bot, title=f"{E('SHIELD')}  Protection Presets",
+                body=f"One command to set every filter, punishment and limit.\n\n{lines}",
+                footer="You can fine-tune afterwards with the config command"
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        title, desc = PRESET_INFO[name]
+        confirm = ConfirmLayoutView(
+            self.bot, ctx, title=f"{E('WARN')} Apply {title} preset?",
+            body=f"{desc}\n> This **overwrites** your current filters, punishments and limits. "
+                 f"Whitelist, extra owners and log channel are kept."
+        )
+        msg = await ctx.send(view=confirm)
+        await confirm.wait()
+        if not confirm.value:
+            return await msg.edit(view=_one_line_view(f"{E('CROSS')} Cancelled."))
+
+        filters, punish, limits = build_preset(name)
+        cols = list(FILTER_META)
+        await self.db.execute(
+            f"INSERT OR REPLACE INTO antinuke_filters (guild_id, {', '.join(cols)}) "
+            f"VALUES ({', '.join(['?'] * (len(cols) + 1))})",
+            [ctx.guild.id] + [filters[k] for k in cols]
+        )
+        await self.db.execute(
+            "INSERT OR REPLACE INTO antinuke (guild_id, status) VALUES (?, ?)",
+            (ctx.guild.id, True)
+        )
+        await self.db.commit()
+        await set_punishments(self.db, ctx.guild.id, punish)
+        for k, (cnt, win) in limits.items():
+            await set_limit(self.db, ctx.guild.id, k, cnt, win)
+
+        await msg.edit(view=_one_line_view(
+            f"# {E('CHECK')} {title} preset applied\n{desc}\n"
+            f"> Fine-tune with `{ctx.prefix}antinuke config`."
+        ))
+
+    @antinuke.command(name="limit", aliases=["threshold"])
+    @commands.guild_only()
+    @commands.cooldown(1, 3, commands.BucketType.user)
+    async def antinuke_limit(self, ctx, filter_name: str = None, count: int = None, window: int = None):
+        """Set how many actions are allowed inside a time window."""
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        key = resolve_filter(filter_name) if filter_name else None
+        if not key or count is None:
+            return await self._send_text(
+                ctx,
+                f"# {E('INFO')} Antinuke Limits\n"
+                f"**Usage:** `{ctx.prefix}antinuke limit <filter> <count> [seconds]`\n"
+                f"**Example:** `{ctx.prefix}antinuke limit chdl 2 15` → punish after 2 channel "
+                f"deletes in 15 seconds.\n"
+                f"**Filters:** {', '.join(f'`{k}`' for k in FILTER_META)}",
+                footer=f"count {LIMIT_MIN}-{LIMIT_MAX} · window {WINDOW_MIN}-{WINDOW_MAX}s"
+            )
+        if not (LIMIT_MIN <= count <= LIMIT_MAX):
+            return await self._send_text(ctx, f"{E('CROSS')} Count must be between {LIMIT_MIN} and {LIMIT_MAX}.")
+        if window is None:
+            window = (await get_limit(self.db, ctx.guild.id, key))[1]
+        if not (WINDOW_MIN <= window <= WINDOW_MAX):
+            return await self._send_text(ctx, f"{E('CROSS')} Window must be between {WINDOW_MIN} and {WINDOW_MAX} seconds.")
+
+        await set_limit(self.db, ctx.guild.id, key, count, window)
+        await self._send_text(
+            ctx, f"{E('CHECK')} **{FILTER_META[key]}** will now trigger {trigger_text(count, window)}."
+        )
+
+    @antinuke.command(name="punish", aliases=["punishment", "action"])
+    @commands.guild_only()
+    @commands.cooldown(1, 3, commands.BucketType.user)
+    async def antinuke_punish(self, ctx, filter_name: str = None, punishment: str = None):
+        """Set the punishment for one filter, or `all` of them."""
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        punishment = (punishment or "").lower().replace(" ", "")
+        punishment = {"strip": "stripstaff", "mute": "timeout", "log": "logonly"}.get(punishment, punishment)
+        is_all = (filter_name or "").lower() == "all"
+        key = None if is_all else (resolve_filter(filter_name) if filter_name else None)
+
+        if (not is_all and not key) or punishment not in PUNISHMENTS:
+            opts = "\n".join(
+                f"{E('ARROW')} `{p}` · {PUNISHMENT_META[p][1]}" for p in PUNISHMENTS
+            )
+            return await self._send_text(
+                ctx,
+                f"# {E('INFO')} Antinuke Punishments\n"
+                f"**Usage:** `{ctx.prefix}antinuke punish <filter|all> <punishment>`\n\n{opts}",
+                footer=f"Example: {ctx.prefix}antinuke punish chdl stripstaff"
+            )
+
+        targets = list(FILTER_META) if is_all else [key]
+        await set_punishments(self.db, ctx.guild.id, {k: punishment for k in targets})
+        where = "**every filter**" if is_all else f"**{FILTER_META[key]}**"
+        await self._send_text(
+            ctx, f"{E('CHECK')} Punishment for {where} is now `{PUNISHMENT_META[punishment][0]}`."
+        )
+
+    # ------------------------------------------------------------------ #
+    #  Panic mode, raid shield, scan, restore, auto-panic
+    # ------------------------------------------------------------------ #
+
+    @antinuke.command(name="panic", aliases=["lockdown", "lock"])
+    @commands.guild_only()
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    async def antinuke_panic(self, ctx, option: str = None):
+        """Lock every channel for @everyone (`on`), or lift it (`off`)."""
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+        from .antinuke_modules import activate_panic, deactivate_panic
+
+        opt = (option or "").lower()
+        panic = await get_panic(self.db, ctx.guild.id)
+
+        if opt in ("on", "enable", "start", "lock"):
+            confirm = ConfirmLayoutView(
+                self.bot, ctx, title=f"{E('WARN')} Activate Panic Mode?",
+                body="This locks **every text channel** so @everyone cannot send messages, "
+                     "and pauses invites. Everything is restored exactly when you run "
+                     f"`{ctx.prefix}antinuke panic off`."
+            )
+            msg = await ctx.send(view=confirm)
+            await confirm.wait()
+            if not confirm.value:
+                return await msg.edit(view=_one_line_view(f"{E('CROSS')} Cancelled."))
+            await msg.edit(view=_one_line_view(f"{E('LOADING')} Locking channels…"))
+            state, locked, failed = await activate_panic(
+                self.bot, ctx.guild, f"Manual panic by {ctx.author}"
+            )
+            text = {
+                "done": f"# {E('LOCK')} Panic Mode Active\n**{locked}** channels locked"
+                        + (f" · **{failed}** failed (check my permissions)" if failed else "")
+                        + f"\n> Lift it with `{ctx.prefix}antinuke panic off`.",
+                "already": f"{E('INFO')} Panic mode is already active.",
+                "busy": f"{E('INFO')} Panic mode is already changing, please wait.",
+            }[state]
+            return await msg.edit(view=_one_line_view(text))
+
+        if opt in ("off", "disable", "stop", "unlock"):
+            msg = await ctx.send(view=_one_line_view(f"{E('LOADING')} Restoring channels…"))
+            state, restored = await deactivate_panic(self.bot, ctx.guild)
+            text = {
+                "done": f"# {E('CHECK')} Panic Mode Lifted\n**{restored}** channels restored to how they were.",
+                "inactive": f"{E('INFO')} Panic mode is not active.",
+                "busy": f"{E('INFO')} Panic mode is already changing, please wait.",
+            }[state]
+            return await msg.edit(view=_one_line_view(text))
+
+        status = (
+            f"{E('LOCK')} **ACTIVE** since <t:{panic['since']}:R> ({panic['reason']})"
+            if panic["active"] and panic["since"] else f"{E('DISABLED')} Not active"
+        )
+        await self._send_text(
+            ctx,
+            f"# {E('LOCK')} Panic Mode\n**Status:** {status}\n\n"
+            f"{E('ARROW')} `{ctx.prefix}antinuke panic on`: lock all channels + pause invites\n"
+            f"{E('ARROW')} `{ctx.prefix}antinuke panic off`: restore everything exactly\n"
+            f"{E('ARROW')} `{ctx.prefix}antinuke autopanic on`: lock automatically during attacks",
+            footer="Use it the moment a raid or nuke starts"
+        )
+
+    @antinuke.command(name="autopanic")
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_autopanic(self, ctx, option: str = None, incidents: int = None):
+        """Auto-lock the server when several incidents hit within a minute."""
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+        cfg = await get_settings(self.db, ctx.guild.id)
+        opt = (option or "").lower()
+        lo, hi = PANIC_THRESHOLD_RANGE
+
+        if opt in ("on", "off"):
+            await set_setting(self.db, ctx.guild.id, "auto_panic", opt == "on")
+            if incidents is not None:
+                if not (lo <= incidents <= hi):
+                    return await self._send_text(ctx, f"{E('CROSS')} Incidents must be {lo}-{hi}.")
+                await set_setting(self.db, ctx.guild.id, "panic_threshold", incidents)
+                cfg["panic_threshold"] = incidents
+            return await self._send_text(
+                ctx,
+                f"{E('CHECK')} Auto-panic is now **{opt.upper()}**"
+                + (f": locks after **{cfg['panic_threshold']}** incidents within {AUTO_PANIC_WINDOW}s." if opt == "on" else ".")
+            )
+        await self._send_text(
+            ctx,
+            f"# {E('LOCK')} Auto-Panic\n**Status:** {_toggle_emoji(cfg['auto_panic'])} "
+            f"· threshold **{cfg['panic_threshold']}** incidents / {AUTO_PANIC_WINDOW}s\n"
+            f"**Usage:** `{ctx.prefix}antinuke autopanic on [{lo}-{hi}]` or `off`"
+        )
+
+    @antinuke.command(name="restore", aliases=["autorestore"])
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_restore(self, ctx, option: str = None):
+        """Toggle automatic rebuilding of channels/roles deleted by a flagged user."""
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+        opt = (option or "").lower()
+        if opt in ("on", "off"):
+            await set_setting(self.db, ctx.guild.id, "auto_restore", opt == "on")
+            return await self._send_text(ctx, f"{E('CHECK')} Auto-restore is now **{opt.upper()}**.")
+        cfg = await get_settings(self.db, ctx.guild.id)
+        await self._send_text(
+            ctx,
+            f"# {E('RECOVERY')} Auto-Restore\n**Status:** {_toggle_emoji(cfg['auto_restore'])}\n"
+            f"When a flagged user deletes channels or roles, Zorwyn recreates them "
+            f"(name, permissions, category, position).\n"
+            f"**Usage:** `{ctx.prefix}antinuke restore on|off`",
+            footer="Members of a deleted role must be re-assigned manually"
+        )
+
+    @antinuke.command(name="raid", aliases=["raidshield", "shield"])
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_raid(self, ctx, option: str = None, a: int = None, b: int = None, action: str = None):
+        """Raid shield: stop join floods and brand-new accounts."""
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+        gid = ctx.guild.id
+        opt = (option or "").lower()
+
+        if opt in ("on", "off"):
+            if opt == "on" and not await self._get_status(gid):
+                return await self._send_text(
+                    ctx, f"{E('CROSS')} Enable antinuke first with `{ctx.prefix}antinuke enable`."
+                )
+            await set_setting(self.db, gid, "raid_enabled", opt == "on")
+            return await self._send_text(ctx, f"{E('CHECK')} Raid shield is now **{opt.upper()}**.")
+
+        if opt == "set":
+            if a is None or b is None:
+                return await self._send_text(
+                    ctx, f"{E('CROSS')} Usage: `{ctx.prefix}antinuke raid set <joins> <seconds> [kick|ban|timeout|logonly]`"
+                )
+            if not (2 <= a <= 100) or not (WINDOW_MIN <= b <= WINDOW_MAX):
+                return await self._send_text(
+                    ctx, f"{E('CROSS')} Joins must be 2-100 and seconds {WINDOW_MIN}-{WINDOW_MAX}."
+                )
+            if action and action.lower() not in RAID_ACTIONS:
+                return await self._send_text(
+                    ctx, f"{E('CROSS')} Action must be one of: {', '.join(f'`{x}`' for x in RAID_ACTIONS)}"
+                )
+            await set_setting(self.db, gid, "raid_joins", a)
+            await set_setting(self.db, gid, "raid_window", b)
+            if action:
+                await set_setting(self.db, gid, "raid_action", action.lower())
+            return await self._send_text(
+                ctx, f"{E('CHECK')} A raid is now **{a}** joins within **{fmt_seconds(b)}**"
+                     + (f" → `{action.lower()}`." if action else ".")
+            )
+
+        if opt in ("age", "minage"):
+            if a is None or not (0 <= a <= 365):
+                return await self._send_text(
+                    ctx, f"{E('CROSS')} Usage: `{ctx.prefix}antinuke raid age <days 0-365>` (0 = off)"
+                )
+            await set_setting(self.db, gid, "raid_min_age", a)
+            return await self._send_text(
+                ctx, f"{E('CHECK')} " + (f"Accounts younger than **{a}** day(s) will be actioned on join."
+                                         if a else "Account-age check is **off**.")
+            )
+
+        cfg = await get_settings(self.db, gid)
+        age = f"{cfg['raid_min_age']} day(s)" if cfg["raid_min_age"] else "off"
+        pre = ctx.prefix
+        await self._send_text(
+            ctx,
+            f"# {E('SHIELD')} Raid Shield\n**Status:** {_toggle_emoji(cfg['raid_enabled'])}\n"
+            f"{E('ARROW')} **Flood trigger:** {cfg['raid_joins']} joins / {fmt_seconds(cfg['raid_window'])}\n"
+            f"{E('ARROW')} **Action:** `{cfg['raid_action']}`\n"
+            f"{E('ARROW')} **Minimum account age:** {age}\n\n"
+            f"`{pre}antinuke raid on|off`\n"
+            f"`{pre}antinuke raid set <joins> <seconds> [kick|ban|timeout|logonly]`\n"
+            f"`{pre}antinuke raid age <days>`",
+            footer="During a raid every new joiner is actioned for 60 seconds"
+        )
+
+    @antinuke.command(name="scan", aliases=["audit", "check", "health"])
+    @commands.guild_only()
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    async def antinuke_scan(self, ctx):
+        """Read-only permission audit with fixes."""
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+        from .antinuke_ui import build_scan_view, load_state
+
+        state = await load_state(self.db, ctx.guild)
+        await ctx.send(view=build_scan_view(self.bot, ctx.guild, state))
+
+    @antinuke.command(name="wl", aliases=["whitelist"])
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_wl(self, ctx, target: str = None):
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        if not await self._get_status(ctx.guild.id):
+            container = build_simple_container(
+                f"{E('CROSS')} Antinuke is not enabled. "
+                f"Use `{ctx.prefix}antinuke enable` first."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        if not target:
+            container = build_container(
+                self.bot,
+                title=f"{E('SHIELD')}  Antinuke Whitelist",
+                body=(
+                    f"Whitelist a **user**, **bot**, or **role** — "
+                    f"they will be immune from antinuke actions.\n\n"
+                    f"**Usage:**\n"
+                    f"{E('ARROW')} `{ctx.prefix}antinuke wl @user`\n"
+                    f"{E('ARROW')} `{ctx.prefix}antinuke wl @bot`\n"
+                    f"{E('ARROW')} `{ctx.prefix}antinuke wl @role`\n\n"
+                    f"**Remove:** `{ctx.prefix}antinuke unwl @user/@role`\n"
+                    f"**View:** `{ctx.prefix}antinuke wlist`"
+                ),
+                footer="Whitelist management"
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        resolved = await self._resolve_wl_target(ctx, target)
+        if resolved is None:
+            container = build_simple_container(
+                f"{E('CROSS')} Could not find that user, bot, or role.\n"
+                f"> Make sure you mention them or provide a valid ID."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        resolved_obj, target_type = resolved
+
+        if target_type in ("user", "bot"):
+            if resolved_obj.id == ctx.guild.owner_id:
+                container = build_simple_container(
+                    f"{E('CROSS')} The server owner is always whitelisted."
+                )
+                v = LayoutView(timeout=None)
+                v.add_item(container)
+                return await ctx.send(view=v)
+
+        if target_type == "role":
+            if resolved_obj.id == ctx.guild.default_role.id:
+                container = build_simple_container(
+                    f"{E('CROSS')} **@everyone** role cannot be whitelisted."
+                )
+                v = LayoutView(timeout=None)
+                v.add_item(container)
+                return await ctx.send(view=v)
+
+        if target_type == "role":
+            await self.db.execute(
+                "INSERT OR IGNORE INTO antinuke_role_whitelist "
+                "(guild_id, role_id) VALUES (?, ?)",
+                (ctx.guild.id, resolved_obj.id)
+            )
+            await self.db.commit()
+            state_map = await self._get_role_wl_state(ctx.guild.id, resolved_obj.id)
+        else:
+            await self.db.execute(
+                "INSERT OR IGNORE INTO antinuke_whitelist "
+                "(guild_id, user_id, target_type) VALUES (?, ?, ?)",
+                (ctx.guild.id, resolved_obj.id, target_type)
+            )
+            await self.db.commit()
+            state_map = await self._get_wl_state(ctx.guild.id, resolved_obj.id)
+
+        view = WhitelistLayoutView(
+            bot=self.bot,
+            db=self.db,
+            guild_id=ctx.guild.id,
+            target=resolved_obj,
+            target_type=target_type,
+            state_map=state_map,
+            author_id=ctx.author.id
+        )
+        await ctx.send(view=view)
+
+    async def _resolve_wl_target(self, ctx, raw: str):
+        guild = ctx.guild
+
+        cleaned = raw.strip("<>@&#!")
+        try:
+            target_id = int(cleaned)
+        except ValueError:
+            target_id = None
+
+        if raw.startswith("<@&") and target_id:
+            role = guild.get_role(target_id)
+            if role:
+                return (role, "role")
+            return None
+
+        if target_id:
+            role = guild.get_role(target_id)
+            if role:
+                return (role, "role")
+
+        if target_id:
+            member = guild.get_member(target_id)
+            if member:
+                t = "bot" if member.bot else "user"
+                return (member, t)
+
+            try:
+                member = await guild.fetch_member(target_id)
+                t = "bot" if member.bot else "user"
+                return (member, t)
+            except discord.NotFound:
+                pass
+
+            try:
+                user = await ctx.bot.fetch_user(target_id)
+                t = "bot" if user.bot else "user"
+                return (user, t)
+            except discord.NotFound:
+                pass
+
+        try:
+            member = await commands.MemberConverter().convert(ctx, raw)
+            t = "bot" if member.bot else "user"
+            return (member, t)
+        except commands.BadArgument:
+            pass
+
+        try:
+            role = await commands.RoleConverter().convert(ctx, raw)
+            return (role, "role")
+        except commands.BadArgument:
+            pass
+
+        return None
+
+    @antinuke.command(name="unwl", aliases=["unwhitelist"])
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_unwl(self, ctx, target: str = None):
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        if not target:
+            container = build_simple_container(
+                f"{E('CROSS')} Please mention a user, bot, or role to unwhitelist.\n"
+                f"> Usage: `{ctx.prefix}antinuke unwl @target`"
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        resolved = await self._resolve_wl_target(ctx, target)
+        if resolved is None:
+            container = build_simple_container(
+                f"{E('CROSS')} Could not find that user, bot, or role."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        resolved_obj, target_type = resolved
+
+        if target_type == "role":
+            async with self.db.execute(
+                "SELECT role_id FROM antinuke_role_whitelist "
+                "WHERE guild_id = ? AND role_id = ?",
+                (ctx.guild.id, resolved_obj.id)
+            ) as cur:
+                row = await cur.fetchone()
+
+            if not row:
+                container = build_simple_container(
+                    f"{E('CROSS')} **{resolved_obj.mention}** is not whitelisted."
+                )
+                v = LayoutView(timeout=None)
+                v.add_item(container)
+                return await ctx.send(view=v)
+
+            await self.db.execute(
+                "DELETE FROM antinuke_role_whitelist "
+                "WHERE guild_id = ? AND role_id = ?",
+                (ctx.guild.id, resolved_obj.id)
+            )
+            await self.db.commit()
+
+            container = build_simple_container(
+                f"{E('CHECK')} Removed role **{resolved_obj.mention}** from whitelist."
+            )
+        else:
+            async with self.db.execute(
+                "SELECT user_id FROM antinuke_whitelist "
+                "WHERE guild_id = ? AND user_id = ?",
+                (ctx.guild.id, resolved_obj.id)
+            ) as cur:
+                row = await cur.fetchone()
+
+            if not row:
+                container = build_simple_container(
+                    f"{E('CROSS')} **{resolved_obj.mention}** is not whitelisted."
+                )
+                v = LayoutView(timeout=None)
+                v.add_item(container)
+                return await ctx.send(view=v)
+
+            await self.db.execute(
+                "DELETE FROM antinuke_whitelist "
+                "WHERE guild_id = ? AND user_id = ?",
+                (ctx.guild.id, resolved_obj.id)
+            )
+            await self.db.commit()
+
+            tag = "Bot" if target_type == "bot" else "User"
+            container = build_simple_container(
+                f"{E('CHECK')} Removed {tag} **{resolved_obj.mention}** from whitelist."
+            )
+
+        v = LayoutView(timeout=None)
+        v.add_item(container)
+        await ctx.send(view=v)
+
+    @antinuke.command(name="wlist", aliases=["whitelisted"])
+    @commands.guild_only()
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def antinuke_wlist(self, ctx):
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        async with self.db.execute(
+            "SELECT user_id, target_type FROM antinuke_whitelist WHERE guild_id = ?",
+            (ctx.guild.id,)
+        ) as cur:
+            user_rows = await cur.fetchall()
+
+        async with self.db.execute(
+            "SELECT role_id FROM antinuke_role_whitelist WHERE guild_id = ?",
+            (ctx.guild.id,)
+        ) as cur:
+            role_rows = await cur.fetchall()
+
+        if not user_rows and not role_rows:
+            container = build_simple_container(
+                f"{E('CROSS')} No whitelisted users, bots, or roles found."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        lines = []
+
+        if user_rows:
+            lines.append("**Users & Bots:**")
+            for (uid, ttype) in user_rows:
+                member = ctx.guild.get_member(uid) or self.bot.get_user(uid)
+                ttype = ttype or "user"
+
+                if ttype == "bot":
+                    tag_emoji = E("BOT")
+                    tag_label = "Bot"
+                else:
+                    tag_emoji = E("USER")
+                    tag_label = "User"
+
+                if member:
+                    lines.append(
+                        f"{E('ARROW')} {member.mention} • {tag_emoji} {tag_label} • `{uid}`"
+                    )
+                else:
+                    lines.append(
+                        f"{E('ARROW')} `{uid}` • {tag_emoji} {tag_label} *(left server)*"
+                    )
+
+        if role_rows:
+            if lines:
+                lines.append("")
+            lines.append("**Roles:**")
+            for (rid,) in role_rows:
+                role = ctx.guild.get_role(rid)
+                if role:
+                    lines.append(
+                        f"{E('ARROW')} {role.mention} • {E('ROLE')} Role • `{rid}`"
+                    )
+                else:
+                    lines.append(
+                        f"{E('ARROW')} `{rid}` • {E('ROLE')} Role *(deleted)*"
+                    )
+
+        total = len(user_rows) + len(role_rows)
+        container = build_container(
+            self.bot,
+            title=f"{E('SHIELD')}  Whitelist",
+            body="\n".join(lines),
+            footer=f"{ctx.guild.name} • {total} whitelisted"
+        )
+        v = LayoutView(timeout=None)
+        v.add_item(container)
+        await ctx.send(view=v)
+
+    @antinuke.command(name="wlreset")
+    @commands.guild_only()
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    async def antinuke_wlreset(self, ctx):
+        if not await is_authorized(self.db, ctx.guild, ctx.author.id):
+            return await self._access_denied(ctx)
+
+        view = ConfirmLayoutView(
+            self.bot, ctx,
+            title=f"{E('WARN')} Confirm Whitelist Reset",
+            body=(
+                "This will remove **ALL** whitelisted users, bots, and roles.\n"
+                "Are you sure?"
+            )
+        )
+        msg = await ctx.send(view=view)
+        await view.wait()
+
+        if not view.value:
+            cancel_view = LayoutView(timeout=None)
+            cancel_view.add_item(build_simple_container(f"{E('CROSS')} Cancelled."))
+            return await msg.edit(view=cancel_view)
+
+        await self.db.execute(
+            "DELETE FROM antinuke_whitelist WHERE guild_id = ?", (ctx.guild.id,)
+        )
+        await self.db.execute(
+            "DELETE FROM antinuke_role_whitelist WHERE guild_id = ?", (ctx.guild.id,)
+        )
+        await self.db.commit()
+
+        done_view = LayoutView(timeout=None)
+        done_view.add_item(build_simple_container(
+            f"{E('CHECK')} Cleared **all** whitelisted entries for **{ctx.guild.name}**."
+        ))
+        await msg.edit(view=done_view)
+
+
+    @commands.command(name="extraowner", aliases=["owner", "eo"])
+    @commands.guild_only()
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    async def extraowner(self, ctx, option: str = None, user: discord.Member = None):
+        guild_id = ctx.guild.id
+
+        if ctx.guild.member_count < MIN_MEMBER_COUNT:
+            container = build_simple_container(
+                f"{E('CROSS')} Your server doesn't meet the minimum member criteria."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        if ctx.author.id != ctx.guild.owner_id and ctx.author.id not in OWNER_IDS:
+            container = build_simple_container(
+                f"# {E('CROSS')} Access Denied\n"
+                f"Only the **Server Owner** can run this command."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        if option is None:
+            pre = ctx.prefix
+            container = build_container(
+                self.bot,
+                title=f"{E('SHIELD')} Extra Owner Configuration",
+                body=(
+                    "Extra owners can adjust server antinuke settings & manage whitelist. "
+                    "Careful consideration is essential before assigning this role.\n\n"
+                    f"**Set:** `{pre}extraowner set @user`\n"
+                    f"**Reset:** `{pre}extraowner reset @user`\n"
+                    f"**View:** `{pre}extraowner view`\n"
+                    f"**Clear All:** `{pre}extraowner clear`"
+                ),
+                footer="Extra Owner Management"
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        option = {"add": "set", "remove": "reset", "show": "view", "list": "view"}.get(option.lower(), option)
+
+        if option.lower() == "set":
+            if user is None or user.bot:
+                container = build_simple_container(
+                    f"# {E('CROSS')} Error\n"
+                    f"Please provide a valid human user mention."
+                )
+                v = LayoutView(timeout=None)
+                v.add_item(container)
+                return await ctx.send(view=v)
+
+            view = ConfirmLayoutView(
+                self.bot, ctx,
+                title=f"{E('WARN')} Confirm Action",
+                body=f"Set {user.mention} as an **Extra Owner**?"
+            )
+            msg = await ctx.reply(view=view)
+            await view.wait()
+
+            if view.value is None:
+                timeout_view = LayoutView(timeout=None)
+                timeout_view.add_item(build_simple_container(
+                    f"{E('TIMER')} Confirmation timed out."
+                ))
+                return await msg.edit(view=timeout_view)
+
+            if not view.value:
+                cancel_view = LayoutView(timeout=None)
+                cancel_view.add_item(build_simple_container(f"{E('CROSS')} Cancelled."))
+                return await msg.edit(view=cancel_view)
+
+            await self.db.execute(
+                "INSERT OR REPLACE INTO extraowners (guild_id, owner_id) VALUES (?, ?)",
+                (guild_id, user.id)
+            )
+            await self.db.commit()
+
+            done_view = LayoutView(timeout=None)
+            done_view.add_item(build_simple_container(
+                f"# {E('CHECK')} Success\n"
+                f"Added {user.mention} as **Extra Owner**."
+            ))
+            return await msg.edit(view=done_view)
+
+        elif option.lower() == "reset":
+            if not user:
+                container = build_simple_container(
+                    f"{E('CROSS')} Please mention which extra owner to remove."
+                )
+                v = LayoutView(timeout=None)
+                v.add_item(container)
+                return await ctx.send(view=v)
+
+            async with self.db.execute(
+                "SELECT owner_id FROM extraowners WHERE guild_id = ? AND owner_id = ?",
+                (guild_id, user.id)
+            ) as cur:
+                row = await cur.fetchone()
+
+            if not row:
+                container = build_simple_container(
+                    f"{E('CROSS')} {user.mention} is not an extra owner."
+                )
+                v = LayoutView(timeout=None)
+                v.add_item(container)
+                return await ctx.send(view=v)
+
+            await self.db.execute(
+                "DELETE FROM extraowners WHERE guild_id = ? AND owner_id = ?",
+                (guild_id, user.id)
+            )
+            await self.db.commit()
+
+            container = build_simple_container(
+                f"# {E('CHECK')} Success\n"
+                f"Removed {user.mention} from extra owners."
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        elif option.lower() == "view":
+            async with self.db.execute(
+                "SELECT owner_id FROM extraowners WHERE guild_id = ?", (guild_id,)
+            ) as cur:
+                rows = await cur.fetchall()
+
+            if not rows:
+                container = build_simple_container(
+                    f"{E('CROSS')} No extra owners assigned."
+                )
+                v = LayoutView(timeout=None)
+                v.add_item(container)
+                return await ctx.send(view=v)
+
+            owners = "\n".join(
+                f"{E('ARROW')} <@{r[0]}> (`{r[0]}`)" for r in rows
+            )
+            container = build_container(
+                self.bot,
+                title=f"{E('SHIELD')} Extra Owners",
+                body=owners,
+                footer=f"{ctx.guild.name} • {len(rows)} owner(s)"
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+        elif option.lower() == "clear":
+            view = ConfirmLayoutView(
+                self.bot, ctx,
+                title=f"{E('WARN')} Confirm Clear",
+                body="Remove **ALL** extra owners from this server?"
+            )
+            msg = await ctx.reply(view=view)
+            await view.wait()
+
+            if not view.value:
+                cancel_view = LayoutView(timeout=None)
+                cancel_view.add_item(build_simple_container(f"{E('CROSS')} Cancelled."))
+                return await msg.edit(view=cancel_view)
+
+            await self.db.execute(
+                "DELETE FROM extraowners WHERE guild_id = ?", (guild_id,)
+            )
+            await self.db.commit()
+
+            done_view = LayoutView(timeout=None)
+            done_view.add_item(build_simple_container(
+                f"# {E('CHECK')} Cleared\nAll extra owners removed."
+            ))
+            return await msg.edit(view=done_view)
+
+        else:
+            container = build_simple_container(
+                f"{E('CROSS')} Invalid option. Use: `set`, `reset`, `view`, `clear`"
+            )
+            v = LayoutView(timeout=None)
+            v.add_item(container)
+            return await ctx.send(view=v)
+
+
+    @commands.Cog.listener()
+    async def on_interaction(self, interaction: discord.Interaction):
+        if interaction.type != discord.InteractionType.component:
+            return
+
+        cid = interaction.data.get("custom_id", "")
+
+        if cid == "open_filter_select":
+            if not await is_authorized(
+                self.db, interaction.guild, interaction.user.id
+            ):
+                denied = build_simple_container(
+                    f"{E('CROSS')} Only the server owner or extra owners can do this."
+                )
+                v = LayoutView(timeout=None)
+                v.add_item(denied)
+                return await interaction.response.send_message(view=v, ephemeral=True)
+
+            filter_map = await self._get_filter_map(interaction.guild.id)
+            view = FilterEnableLayoutView(
+                self.bot, self.db,
+                interaction.guild.id, filter_map, interaction.user.id
+            )
+            await interaction.response.send_message(view=view, ephemeral=True)
+
+        elif cid == "open_config_panel":
+            if not interaction.guild or not await is_authorized(
+                self.db, interaction.guild, interaction.user.id
+            ):
+                denied = build_simple_container(
+                    f"{E('CROSS')} Only the server owner or extra owners can do this."
+                )
+                v = LayoutView(timeout=None)
+                v.add_item(denied)
+                return await interaction.response.send_message(view=v, ephemeral=True)
+            from .antinuke_ui import ConfigLayoutView, load_state
+            state = await load_state(self.db, interaction.guild)
+            view = ConfigLayoutView(
+                self.bot, self.db, interaction.guild, interaction.user.id, state
+            )
+            await interaction.response.send_message(view=view, ephemeral=True)
+
+        elif cid == "setup_done_btn":
+            done_view = LayoutView(timeout=None)
+            done_view.add_item(build_simple_container(
+                f"{E('CHECK')} Antinuke setup is complete! Your server is now protected."
+            ))
+            await interaction.response.send_message(view=done_view, ephemeral=True)
+
+
+async def setup(bot):
+    await bot.add_cog(AntiNukeCore(bot))

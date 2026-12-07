@@ -1,0 +1,1833 @@
+{
+  "_comment": "Zorwyn emoji registry (White icon pack). KEY -> icon file. Several keys can share one icon. Icons in assets/emojis are auto-uploaded as application emojis on every bot start; emojis.uploaded.json is the runtime cache of uploaded IDs.",
+  "SUCCESS": {
+    "file": "assets/emojis/wp_tick.png",
+    "name": "wp_tick",
+    "fallback": "✓"
+  },
+  "ERROR": {
+    "file": "assets/emojis/wp_cross.png",
+    "name": "wp_cross",
+    "fallback": "✕"
+  },
+  "DENIED": {
+    "file": "assets/emojis/wp_ban.png",
+    "name": "wp_ban",
+    "fallback": "⊘"
+  },
+  "WARNING": {
+    "file": "assets/emojis/wp_warning.png",
+    "name": "wp_warning",
+    "fallback": "⚠"
+  },
+  "LOADING": {
+    "file": "assets/emojis/wp_loading.png",
+    "name": "wp_loading",
+    "fallback": "◌"
+  },
+  "ONLINE": {
+    "file": "assets/emojis/wp_online.png",
+    "name": "wp_online",
+    "fallback": "●"
+  },
+  "IDLE": {
+    "file": "assets/emojis/wp_idle.png",
+    "name": "wp_idle",
+    "fallback": "◐"
+  },
+  "OFFLINE": {
+    "file": "assets/emojis/wp_offline.png",
+    "name": "wp_offline",
+    "fallback": "○"
+  },
+  "ENABLED": {
+    "file": "assets/emojis/wp_online.png",
+    "name": "wp_online",
+    "fallback": "●"
+  },
+  "DISABLED": {
+    "file": "assets/emojis/wp_offline.png",
+    "name": "wp_offline",
+    "fallback": "○"
+  },
+  "MODERATOR": {
+    "file": "assets/emojis/wp_moderation.png",
+    "name": "wp_moderation",
+    "fallback": "▫️"
+  },
+  "TARGET": {
+    "file": "assets/emojis/bk_scan.png",
+    "name": "bk_scan",
+    "fallback": "▫️"
+  },
+  "REASON": {
+    "file": "assets/emojis/wp_logging.png",
+    "name": "wp_logging",
+    "fallback": "▫️"
+  },
+  "DM": {
+    "file": "assets/emojis/bk_social_media.png",
+    "name": "bk_social_media",
+    "fallback": "▫️"
+  },
+  "CONFIRM": {
+    "file": "assets/emojis/wp_tick.png",
+    "name": "wp_tick",
+    "fallback": "▫️"
+  },
+  "REMOVE": {
+    "file": "assets/emojis/wp_minus.png",
+    "name": "wp_minus",
+    "fallback": "▫️"
+  },
+  "PROMPT": {
+    "file": "assets/emojis/wp_misc.png",
+    "name": "wp_misc",
+    "fallback": "▫️"
+  },
+  "KICK": {
+    "file": "assets/emojis/bk_kick.png",
+    "name": "bk_kick",
+    "fallback": "▫️"
+  },
+  "BAN": {
+    "file": "assets/emojis/wp_ban.png",
+    "name": "wp_ban",
+    "fallback": "▫️"
+  },
+  "MUTE": {
+    "file": "assets/emojis/wp_mute.png",
+    "name": "wp_mute",
+    "fallback": "▫️"
+  },
+  "UNMUTE": {
+    "file": "assets/emojis/wp_voicemaster.png",
+    "name": "wp_voicemaster",
+    "fallback": "▫️"
+  },
+  "SNIPE": {
+    "file": "assets/emojis/bk_scan.png",
+    "name": "bk_scan",
+    "fallback": "▫️"
+  },
+  "LOCK": {
+    "file": "assets/emojis/wp_lock.png",
+    "name": "wp_lock",
+    "fallback": "▣"
+  },
+  "UNLOCK": {
+    "file": "assets/emojis/wp_unlock.png",
+    "name": "wp_unlock",
+    "fallback": "▢"
+  },
+  "HIDE": {
+    "file": "assets/emojis/wp_offline.png",
+    "name": "wp_offline",
+    "fallback": "▫️"
+  },
+  "UNHIDE": {
+    "file": "assets/emojis/bk_scan.png",
+    "name": "bk_scan",
+    "fallback": "▫️"
+  },
+  "SLOW": {
+    "file": "assets/emojis/bk_clock.png",
+    "name": "bk_clock",
+    "fallback": "▫️"
+  },
+  "NUKE": {
+    "file": "assets/emojis/bk_hacker.png",
+    "name": "bk_hacker",
+    "fallback": "▫️"
+  },
+  "CHANNEL": {
+    "file": "assets/emojis/bk_hashtag.png",
+    "name": "bk_hashtag",
+    "fallback": "▤"
+  },
+  "ROLE": {
+    "file": "assets/emojis/bk_member_card.png",
+    "name": "bk_member_card",
+    "fallback": "♟"
+  },
+  "ROLE_ADD": {
+    "file": "assets/emojis/wp_selfrole.png",
+    "name": "wp_selfrole",
+    "fallback": "▫️"
+  },
+  "ROLE_REM": {
+    "file": "assets/emojis/wp_minus.png",
+    "name": "wp_minus",
+    "fallback": "▫️"
+  },
+  "COLOUR": {
+    "file": "assets/emojis/bk_paint.png",
+    "name": "bk_paint",
+    "fallback": "▫️"
+  },
+  "PING": {
+    "file": "assets/emojis/bk_signal.png",
+    "name": "bk_signal",
+    "fallback": "▫️"
+  },
+  "PONG": {
+    "file": "assets/emojis/bk_live.png",
+    "name": "bk_live",
+    "fallback": "▫️"
+  },
+  "SYSTEM": {
+    "file": "assets/emojis/bk_cloud_computing.png",
+    "name": "bk_cloud_computing",
+    "fallback": "▫️"
+  },
+  "UPTIME": {
+    "file": "assets/emojis/bk_clock.png",
+    "name": "bk_clock",
+    "fallback": "▫️"
+  },
+  "MEMORY": {
+    "file": "assets/emojis/bk_cloud_computing.png",
+    "name": "bk_cloud_computing",
+    "fallback": "▫️"
+  },
+  "CPU": {
+    "file": "assets/emojis/bk_cloud_computing.png",
+    "name": "bk_cloud_computing",
+    "fallback": "▫️"
+  },
+  "LINK": {
+    "file": "assets/emojis/wp_link.png",
+    "name": "wp_link",
+    "fallback": "↗"
+  },
+  "INFO": {
+    "file": "assets/emojis/wp_info.png",
+    "name": "wp_info",
+    "fallback": "ⓘ"
+  },
+  "SHARD_OK": {
+    "file": "assets/emojis/bk_record_button.png",
+    "name": "bk_record_button",
+    "fallback": "▫️"
+  },
+  "SHARD_MID": {
+    "file": "assets/emojis/bk_record_button.png",
+    "name": "bk_record_button",
+    "fallback": "▫️"
+  },
+  "SHARD_BAD": {
+    "file": "assets/emojis/bk_record_button.png",
+    "name": "bk_record_button",
+    "fallback": "▫️"
+  },
+  "ARROW": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "›"
+  },
+  "PAGE": {
+    "file": "assets/emojis/wp_logging.png",
+    "name": "wp_logging",
+    "fallback": "▤"
+  },
+  "FIRST": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "|◀"
+  },
+  "PREV": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "◀"
+  },
+  "NEXT": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▶"
+  },
+  "LAST": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▶|"
+  },
+  "DELETE": {
+    "file": "assets/emojis/wp_trash.png",
+    "name": "wp_trash",
+    "fallback": "▫️"
+  },
+  "MEMBERS": {
+    "file": "assets/emojis/bk_social_media.png",
+    "name": "bk_social_media",
+    "fallback": "♙"
+  },
+  "HUMANS": {
+    "file": "assets/emojis/bk_social_mediax.png",
+    "name": "bk_social_mediax",
+    "fallback": "▫️"
+  },
+  "BOTS": {
+    "file": "assets/emojis/bk_robot.png",
+    "name": "bk_robot",
+    "fallback": "▫️"
+  },
+  "BOOST": {
+    "file": "assets/emojis/bk_rapid.png",
+    "name": "bk_rapid",
+    "fallback": "▫️"
+  },
+  "CROWN": {
+    "file": "assets/emojis/wp_crown.png",
+    "name": "wp_crown",
+    "fallback": "♛"
+  },
+  "CALENDAR": {
+    "file": "assets/emojis/bk_clock.png",
+    "name": "bk_clock",
+    "fallback": "▫️"
+  },
+  "SERVER": {
+    "file": "assets/emojis/bk_cloud_computing.png",
+    "name": "bk_cloud_computing",
+    "fallback": "▫️"
+  },
+  "USER": {
+    "file": "assets/emojis/bk_social_mediax.png",
+    "name": "bk_social_mediax",
+    "fallback": "◉"
+  },
+  "GLOBE": {
+    "file": "assets/emojis/bk_language.png",
+    "name": "bk_language",
+    "fallback": "▫️"
+  },
+  "SHIELD": {
+    "file": "assets/emojis/wp_security.png",
+    "name": "wp_security",
+    "fallback": "⬟"
+  },
+  "INVITE": {
+    "file": "assets/emojis/wp_selfrole.png",
+    "name": "wp_selfrole",
+    "fallback": "▫️"
+  },
+  "AFK": {
+    "file": "assets/emojis/bk_clock.png",
+    "name": "bk_clock",
+    "fallback": "▫️"
+  },
+  "CLOCK": {
+    "file": "assets/emojis/bk_clock.png",
+    "name": "bk_clock",
+    "fallback": "◷"
+  },
+  "LIST": {
+    "file": "assets/emojis/wp_logging.png",
+    "name": "wp_logging",
+    "fallback": "▫️"
+  },
+  "EMOJI_ICO": {
+    "file": "assets/emojis/wp_heart.png",
+    "name": "wp_heart",
+    "fallback": "▫️"
+  },
+  "VOICE": {
+    "file": "assets/emojis/wp_volume.png",
+    "name": "wp_volume",
+    "fallback": "◖"
+  },
+  "STAGE": {
+    "file": "assets/emojis/bk_live.png",
+    "name": "bk_live",
+    "fallback": "▫️"
+  },
+  "CATEGORY": {
+    "file": "assets/emojis/bk_open_folder.png",
+    "name": "bk_open_folder",
+    "fallback": "▫️"
+  },
+  "TEXT": {
+    "file": "assets/emojis/bk_hashtag.png",
+    "name": "bk_hashtag",
+    "fallback": "▫️"
+  },
+  "STICKER": {
+    "file": "assets/emojis/bk_image.png",
+    "name": "bk_image",
+    "fallback": "▫️"
+  },
+  "JOINED": {
+    "file": "assets/emojis/wp_greet.png",
+    "name": "wp_greet",
+    "fallback": "▫️"
+  },
+  "CREATED": {
+    "file": "assets/emojis/bk_clock.png",
+    "name": "bk_clock",
+    "fallback": "▫️"
+  },
+  "ID": {
+    "file": "assets/emojis/bk_member_card.png",
+    "name": "bk_member_card",
+    "fallback": "▫️"
+  },
+  "SECURITY": {
+    "file": "assets/emojis/wp_security.png",
+    "name": "wp_security",
+    "fallback": "⬟"
+  },
+  "AUTOMOD": {
+    "file": "assets/emojis/wp_automod.png",
+    "name": "wp_automod",
+    "fallback": "▫️"
+  },
+  "PARTNERS": {
+    "file": "assets/emojis/bk_social_media.png",
+    "name": "bk_social_media",
+    "fallback": "▫️"
+  },
+  "ZBAT": {
+    "file": "assets/emojis/bk_prisoner.png",
+    "name": "bk_prisoner",
+    "fallback": "▫️"
+  },
+  "SPONSOR": {
+    "file": "assets/emojis/bk_money.png",
+    "name": "bk_money",
+    "fallback": "▫️"
+  },
+  "SNAP": {
+    "file": "assets/emojis/bk_image.png",
+    "name": "bk_image",
+    "fallback": "▫️"
+  },
+  "GIFTBOX": {
+    "file": "assets/emojis/bk_dollar.png",
+    "name": "bk_dollar",
+    "fallback": "◇"
+  },
+  "GREET": {
+    "file": "assets/emojis/bk_social_media.png",
+    "name": "bk_social_media",
+    "fallback": "▫️"
+  },
+  "PROFILE": {
+    "file": "assets/emojis/bk_member_card.png",
+    "name": "bk_member_card",
+    "fallback": "▫️"
+  },
+  "MODERATION": {
+    "file": "assets/emojis/wp_moderation.png",
+    "name": "wp_moderation",
+    "fallback": "▫️"
+  },
+  "VIP": {
+    "file": "assets/emojis/bk_dimond.png",
+    "name": "bk_dimond",
+    "fallback": "▫️"
+  },
+  "ZCROWN": {
+    "file": "assets/emojis/wp_crown.png",
+    "name": "wp_crown",
+    "fallback": "▫️"
+  },
+  "REACTIONROLE": {
+    "file": "assets/emojis/wp_plus.png",
+    "name": "wp_plus",
+    "fallback": "▫️"
+  },
+  "TICKET": {
+    "file": "assets/emojis/wp_tickets.png",
+    "name": "wp_tickets",
+    "fallback": "▤"
+  },
+  "ROLEPLAY": {
+    "file": "assets/emojis/bk_game_controller.png",
+    "name": "bk_game_controller",
+    "fallback": "▫️"
+  },
+  "ZHEART": {
+    "file": "assets/emojis/wp_heart.png",
+    "name": "wp_heart",
+    "fallback": "▫️"
+  },
+  "GLOBAL": {
+    "file": "assets/emojis/bk_language.png",
+    "name": "bk_language",
+    "fallback": "▫️"
+  },
+  "TADAA": {
+    "file": "assets/emojis/bk_claim.png",
+    "name": "bk_claim",
+    "fallback": "▫️"
+  },
+  "PAUSE": {
+    "file": "assets/emojis/wp_pause.png",
+    "name": "wp_pause",
+    "fallback": "Ⅱ"
+  },
+  "SKIP": {
+    "file": "assets/emojis/wp_skip.png",
+    "name": "wp_skip",
+    "fallback": "»"
+  },
+  "BACKWARD": {
+    "file": "assets/emojis/wp_play.png",
+    "name": "wp_play",
+    "fallback": "«"
+  },
+  "STOP": {
+    "file": "assets/emojis/bk_record_button.png",
+    "name": "bk_record_button",
+    "fallback": "■"
+  },
+  "LOOP": {
+    "file": "assets/emojis/wp_pause.png",
+    "name": "wp_pause",
+    "fallback": "↻"
+  },
+  "SHUFFLE": {
+    "file": "assets/emojis/wp_pause.png",
+    "name": "wp_pause",
+    "fallback": "⤨"
+  },
+  "LYRICS": {
+    "file": "assets/emojis/wp_voicemaster.png",
+    "name": "wp_voicemaster",
+    "fallback": "▫️"
+  },
+  "TIMER": {
+    "file": "assets/emojis/bk_clock.png",
+    "name": "bk_clock",
+    "fallback": "◷"
+  },
+  "AUTHOR": {
+    "file": "assets/emojis/bk_pencil.png",
+    "name": "bk_pencil",
+    "fallback": "▫️"
+  },
+  "LIVE": {
+    "file": "assets/emojis/bk_live.png",
+    "name": "bk_live",
+    "fallback": "▫️"
+  },
+  "LOADING_ALT": {
+    "file": "assets/emojis/bk_rapid.png",
+    "name": "bk_rapid",
+    "fallback": "▫️"
+  },
+  "YOUTUBE": {
+    "file": "assets/emojis/bk_live.png",
+    "name": "bk_live",
+    "fallback": "▶️"
+  },
+  "HEART": {
+    "file": "assets/emojis/wp_heart.png",
+    "name": "wp_heart",
+    "fallback": "♥"
+  },
+  "TRASH": {
+    "file": "assets/emojis/wp_trash.png",
+    "name": "wp_trash",
+    "fallback": "⌫"
+  },
+  "NEXT_TRACK": {
+    "file": "assets/emojis/wp_play.png",
+    "name": "wp_play",
+    "fallback": "▫️"
+  },
+  "FILTER": {
+    "file": "assets/emojis/wp_utility.png",
+    "name": "wp_utility",
+    "fallback": "▫️"
+  },
+  "VM_LOCK": {
+    "file": "assets/emojis/wp_lock.png",
+    "name": "wp_lock",
+    "fallback": "▫️"
+  },
+  "VM_UNLOCK": {
+    "file": "assets/emojis/wp_unlock.png",
+    "name": "wp_unlock",
+    "fallback": "▫️"
+  },
+  "VM_HIDE": {
+    "file": "assets/emojis/wp_offline.png",
+    "name": "wp_offline",
+    "fallback": "▫️"
+  },
+  "VM_UNHIDE": {
+    "file": "assets/emojis/bk_scan.png",
+    "name": "bk_scan",
+    "fallback": "▫️"
+  },
+  "VM_RENAME": {
+    "file": "assets/emojis/bk_pencil.png",
+    "name": "bk_pencil",
+    "fallback": "▫️"
+  },
+  "VM_LIMIT": {
+    "file": "assets/emojis/bk_social_media.png",
+    "name": "bk_social_media",
+    "fallback": "▫️"
+  },
+  "VM_MUTE": {
+    "file": "assets/emojis/wp_mute.png",
+    "name": "wp_mute",
+    "fallback": "▫️"
+  },
+  "VM_UNMUTE": {
+    "file": "assets/emojis/wp_voicemaster.png",
+    "name": "wp_voicemaster",
+    "fallback": "▫️"
+  },
+  "VM_BITRATE": {
+    "file": "assets/emojis/wp_volume.png",
+    "name": "wp_volume",
+    "fallback": "▫️"
+  },
+  "VM_UNDEAFEN": {
+    "file": "assets/emojis/bk_deafan.png",
+    "name": "bk_deafan",
+    "fallback": "▫️"
+  },
+  "VM_KICK": {
+    "file": "assets/emojis/bk_kick.png",
+    "name": "bk_kick",
+    "fallback": "▫️"
+  },
+  "VM_BAN": {
+    "file": "assets/emojis/wp_ban.png",
+    "name": "wp_ban",
+    "fallback": "▫️"
+  },
+  "VM_TRANSFER": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▫️"
+  },
+  "VM_CLAIM": {
+    "file": "assets/emojis/bk_claim.png",
+    "name": "bk_claim",
+    "fallback": "▫️"
+  },
+  "BLK_ARROW": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▫️"
+  },
+  "GREY_ARROW": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▫️"
+  },
+  "DOT": {
+    "file": "assets/emojis/bk_record_button.png",
+    "name": "bk_record_button",
+    "fallback": "·"
+  },
+  "REACT": {
+    "file": "assets/emojis/wp_plus.png",
+    "name": "wp_plus",
+    "fallback": "▫️"
+  },
+  "REPLY": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▫️"
+  },
+  "HUMAN": {
+    "file": "assets/emojis/bk_social_mediax.png",
+    "name": "bk_social_mediax",
+    "fallback": "▫️"
+  },
+  "BOT_ICON": {
+    "file": "assets/emojis/bk_robot.png",
+    "name": "bk_robot",
+    "fallback": "▫️"
+  },
+  "RELOAD": {
+    "file": "assets/emojis/bk_rapid.png",
+    "name": "bk_rapid",
+    "fallback": "▫️"
+  },
+  "STATS": {
+    "file": "assets/emojis/bk_signal.png",
+    "name": "bk_signal",
+    "fallback": "▫️"
+  },
+  "RAM": {
+    "file": "assets/emojis/bk_cloud_computing.png",
+    "name": "bk_cloud_computing",
+    "fallback": "▫️"
+  },
+  "CODE": {
+    "file": "assets/emojis/bk_code.png",
+    "name": "bk_code",
+    "fallback": "〈〉"
+  },
+  "TERMINAL": {
+    "file": "assets/emojis/bk_code.png",
+    "name": "bk_code",
+    "fallback": "▫️"
+  },
+  "PYTHON": {
+    "file": "assets/emojis/bk_python.png",
+    "name": "bk_python",
+    "fallback": "🐍"
+  },
+  "DISCORD_ICO": {
+    "file": "assets/emojis/bk_discord.png",
+    "name": "bk_discord",
+    "fallback": "▫️"
+  },
+  "DB": {
+    "file": "assets/emojis/bk_cloud_computing.png",
+    "name": "bk_cloud_computing",
+    "fallback": "▫️"
+  },
+  "SHUTDOWN": {
+    "file": "assets/emojis/bk_logout.png",
+    "name": "bk_logout",
+    "fallback": "▫️"
+  },
+  "SETTINGS": {
+    "file": "assets/emojis/wp_gear.png",
+    "name": "wp_gear",
+    "fallback": "⚙"
+  },
+  "LOAD": {
+    "file": "assets/emojis/bk_downloadx.png",
+    "name": "bk_downloadx",
+    "fallback": "▫️"
+  },
+  "UNLOAD": {
+    "file": "assets/emojis/bk_downloadx.png",
+    "name": "bk_downloadx",
+    "fallback": "▫️"
+  },
+  "LOG": {
+    "file": "assets/emojis/wp_logging.png",
+    "name": "wp_logging",
+    "fallback": "▫️"
+  },
+  "MSG": {
+    "file": "assets/emojis/bk_hashtag.png",
+    "name": "bk_hashtag",
+    "fallback": "▫️"
+  },
+  "EDIT_ICO": {
+    "file": "assets/emojis/bk_pencil.png",
+    "name": "bk_pencil",
+    "fallback": "▫️"
+  },
+  "LEAVE": {
+    "file": "assets/emojis/bk_kick.png",
+    "name": "bk_kick",
+    "fallback": "▫️"
+  },
+  "JOIN": {
+    "file": "assets/emojis/wp_greet.png",
+    "name": "wp_greet",
+    "fallback": "▫️"
+  },
+  "BAN_ICO": {
+    "file": "assets/emojis/wp_ban.png",
+    "name": "wp_ban",
+    "fallback": "▫️"
+  },
+  "PLAN": {
+    "file": "assets/emojis/wp_logging.png",
+    "name": "wp_logging",
+    "fallback": "▫️"
+  },
+  "DEV": {
+    "file": "assets/emojis/bk_code.png",
+    "name": "bk_code",
+    "fallback": "▫️"
+  },
+  "ADD": {
+    "file": "assets/emojis/wp_plus.png",
+    "name": "wp_plus",
+    "fallback": "▫️"
+  },
+  "CHECK_ICO": {
+    "file": "assets/emojis/wp_tick.png",
+    "name": "wp_tick",
+    "fallback": "▫️"
+  },
+  "GIFT": {
+    "file": "assets/emojis/bk_dollar.png",
+    "name": "bk_dollar",
+    "fallback": "◇"
+  },
+  "INVITE_ICO": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▫️"
+  },
+  "BLOCK": {
+    "file": "assets/emojis/wp_security.png",
+    "name": "wp_security",
+    "fallback": "▫️"
+  },
+  "COMMAND": {
+    "file": "assets/emojis/bk_admin_panel.png",
+    "name": "bk_admin_panel",
+    "fallback": "▫️"
+  },
+  "TRACE": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▫️"
+  },
+  "WAVE": {
+    "file": "assets/emojis/bk_claim.png",
+    "name": "bk_claim",
+    "fallback": "▫️"
+  },
+  "LINK_ICO": {
+    "file": "assets/emojis/wp_link.png",
+    "name": "wp_link",
+    "fallback": "▫️"
+  },
+  "IMAGE": {
+    "file": "assets/emojis/bk_image.png",
+    "name": "bk_image",
+    "fallback": "▫️"
+  },
+  "TEST": {
+    "file": "assets/emojis/bk_hacker.png",
+    "name": "bk_hacker",
+    "fallback": "▫️"
+  },
+  "COLOR": {
+    "file": "assets/emojis/bk_paint.png",
+    "name": "bk_paint",
+    "fallback": "▫️"
+  },
+  "STAR": {
+    "file": "assets/emojis/wp_star.png",
+    "name": "wp_star",
+    "fallback": "★"
+  },
+  "FONT": {
+    "file": "assets/emojis/bk_language.png",
+    "name": "bk_language",
+    "fallback": "▫️"
+  },
+  "EFFECT": {
+    "file": "assets/emojis/bk_rapid.png",
+    "name": "bk_rapid",
+    "fallback": "▫️"
+  },
+  "APPLY": {
+    "file": "assets/emojis/wp_tick.png",
+    "name": "wp_tick",
+    "fallback": "▫️"
+  },
+  "PREVIEW": {
+    "file": "assets/emojis/bk_scan.png",
+    "name": "bk_scan",
+    "fallback": "▫️"
+  },
+  "NAME": {
+    "file": "assets/emojis/bk_member_card.png",
+    "name": "bk_member_card",
+    "fallback": "▫️"
+  },
+  "BACK": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▫️"
+  },
+  "CLOSE": {
+    "file": "assets/emojis/wp_cross.png",
+    "name": "wp_cross",
+    "fallback": "▫️"
+  },
+  "PREMIUM": {
+    "file": "assets/emojis/bk_dimond.png",
+    "name": "bk_dimond",
+    "fallback": "▫️"
+  },
+  "OWNER": {
+    "file": "assets/emojis/wp_crown.png",
+    "name": "wp_crown",
+    "fallback": "▫️"
+  },
+  "DEVELOPER": {
+    "file": "assets/emojis/bk_code.png",
+    "name": "bk_code",
+    "fallback": "▫️"
+  },
+  "STAFF": {
+    "file": "assets/emojis/wp_staff.png",
+    "name": "wp_staff",
+    "fallback": "▫️"
+  },
+  "PARTNER": {
+    "file": "assets/emojis/bk_social_media.png",
+    "name": "bk_social_media",
+    "fallback": "▫️"
+  },
+  "SPONSOR_BADGE": {
+    "file": "assets/emojis/bk_money.png",
+    "name": "bk_money",
+    "fallback": "▫️"
+  },
+  "FRIENDS": {
+    "file": "assets/emojis/bk_social_media.png",
+    "name": "bk_social_media",
+    "fallback": "▫️"
+  },
+  "EARLY": {
+    "file": "assets/emojis/bk_clock.png",
+    "name": "bk_clock",
+    "fallback": "▫️"
+  },
+  "BUGHUNTER": {
+    "file": "assets/emojis/bk_hacker.png",
+    "name": "bk_hacker",
+    "fallback": "▫️"
+  },
+  "FAMILY": {
+    "file": "assets/emojis/bk_home.png",
+    "name": "bk_home",
+    "fallback": "▫️"
+  },
+  "AVATAR": {
+    "file": "assets/emojis/bk_member_card.png",
+    "name": "bk_member_card",
+    "fallback": "▫️"
+  },
+  "BANNER": {
+    "file": "assets/emojis/bk_image.png",
+    "name": "bk_image",
+    "fallback": "▫️"
+  },
+  "SLOT": {
+    "file": "assets/emojis/bk_admin_panel.png",
+    "name": "bk_admin_panel",
+    "fallback": "▫️"
+  },
+  "SUPPORT": {
+    "file": "assets/emojis/wp_misc.png",
+    "name": "wp_misc",
+    "fallback": "▫️"
+  },
+  "ACTIVATE": {
+    "file": "assets/emojis/bk_rapid.png",
+    "name": "bk_rapid",
+    "fallback": "▫️"
+  },
+  "TROPHY": {
+    "file": "assets/emojis/wp_crown.png",
+    "name": "wp_crown",
+    "fallback": "▫️"
+  },
+  "HOST": {
+    "file": "assets/emojis/bk_cloud_computing.png",
+    "name": "bk_cloud_computing",
+    "fallback": "▫️"
+  },
+  "USERS": {
+    "file": "assets/emojis/bk_social_media.png",
+    "name": "bk_social_media",
+    "fallback": "▫️"
+  },
+  "GIFT_NEW": {
+    "file": "assets/emojis/bk_dollar.png",
+    "name": "bk_dollar",
+    "fallback": "▫️"
+  },
+  "TADA": {
+    "file": "assets/emojis/bk_claim.png",
+    "name": "bk_claim",
+    "fallback": "▫️"
+  },
+  "LEVEL": {
+    "file": "assets/emojis/bk_rapid.png",
+    "name": "bk_rapid",
+    "fallback": "↗"
+  },
+  "PLAY": {
+    "file": "assets/emojis/wp_play.png",
+    "name": "wp_play",
+    "fallback": "▶"
+  },
+  "MUSIC": {
+    "file": "assets/emojis/wp_music.png",
+    "name": "wp_music",
+    "fallback": "♪"
+  },
+  "VOLUME": {
+    "file": "assets/emojis/wp_volume.png",
+    "name": "wp_volume",
+    "fallback": "◖"
+  },
+  "ACH_FIRST_QUEST": {
+    "file": "assets/emojis/bk_claim.png",
+    "name": "bk_claim",
+    "fallback": "🎯"
+  },
+  "ACH_QUESTS_25": {
+    "file": "assets/emojis/wp_logging.png",
+    "name": "wp_logging",
+    "fallback": "🏹"
+  },
+  "ACH_QUESTS_100": {
+    "file": "assets/emojis/wp_crown.png",
+    "name": "wp_crown",
+    "fallback": "👑"
+  },
+  "ACH_SWEEPS_7": {
+    "file": "assets/emojis/bk_rapid.png",
+    "name": "bk_rapid",
+    "fallback": "🧹"
+  },
+  "ACH_MSGS_100": {
+    "file": "assets/emojis/bk_hashtag.png",
+    "name": "bk_hashtag",
+    "fallback": "💬"
+  },
+  "ACH_MSGS_1000": {
+    "file": "assets/emojis/wp_misc.png",
+    "name": "wp_misc",
+    "fallback": "🗣️"
+  },
+  "ACH_MSGS_10000": {
+    "file": "assets/emojis/bk_wifi.png",
+    "name": "bk_wifi",
+    "fallback": "📜"
+  },
+  "ACH_VOICE_10": {
+    "file": "assets/emojis/wp_voicemaster.png",
+    "name": "wp_voicemaster",
+    "fallback": "🎙️"
+  },
+  "ACH_VOICE_100": {
+    "file": "assets/emojis/bk_deafan.png",
+    "name": "bk_deafan",
+    "fallback": "🎧"
+  },
+  "ACH_LEVEL_10": {
+    "file": "assets/emojis/wp_crown.png",
+    "name": "wp_crown",
+    "fallback": "⭐"
+  },
+  "ACH_LEVEL_25": {
+    "file": "assets/emojis/bk_dimond.png",
+    "name": "bk_dimond",
+    "fallback": "🌟"
+  },
+  "ACH_LEVEL_50": {
+    "file": "assets/emojis/wp_crown.png",
+    "name": "wp_crown",
+    "fallback": "💫"
+  },
+  "ACH_PRESTIGE_1": {
+    "file": "assets/emojis/wp_tick.png",
+    "name": "wp_tick",
+    "fallback": "🔥"
+  },
+  "ACH_PRESTIGE_5": {
+    "file": "assets/emojis/bk_rapid.png",
+    "name": "bk_rapid",
+    "fallback": "🌌"
+  },
+  "ACH_STREAK_7": {
+    "file": "assets/emojis/bk_rapid.png",
+    "name": "bk_rapid",
+    "fallback": "📅"
+  },
+  "ACH_STREAK_30": {
+    "file": "assets/emojis/bk_rapid.png",
+    "name": "bk_rapid",
+    "fallback": "🏆"
+  },
+  "ACH_REACT_500": {
+    "file": "assets/emojis/wp_plus.png",
+    "name": "wp_plus",
+    "fallback": "😄"
+  },
+  "ACH_SONGS_50": {
+    "file": "assets/emojis/wp_music.png",
+    "name": "wp_music",
+    "fallback": "🎵"
+  },
+  "ACH_PODIUM": {
+    "file": "assets/emojis/bk_signal.png",
+    "name": "bk_signal",
+    "fallback": "🥉"
+  },
+  "ACH_CHAMPION": {
+    "file": "assets/emojis/wp_crown.png",
+    "name": "wp_crown",
+    "fallback": "🥇"
+  },
+  "HX_ANTINUKE": {
+    "file": "assets/emojis/wp_security.png",
+    "name": "wp_security",
+    "fallback": "🛡️"
+  },
+  "HX_AUTOMOD": {
+    "file": "assets/emojis/wp_automod.png",
+    "name": "wp_automod",
+    "fallback": "🤖"
+  },
+  "HX_AUTOMATIONS": {
+    "file": "assets/emojis/wp_automation.png",
+    "name": "wp_automation",
+    "fallback": "⚙️"
+  },
+  "HX_AUTOROLE": {
+    "file": "assets/emojis/wp_selfrole.png",
+    "name": "wp_selfrole",
+    "fallback": "🎭"
+  },
+  "HX_EMBED": {
+    "file": "assets/emojis/bk_paint.png",
+    "name": "bk_paint",
+    "fallback": "🧩"
+  },
+  "HX_EXTRAS": {
+    "file": "assets/emojis/wp_utility.png",
+    "name": "wp_utility",
+    "fallback": "🧰"
+  },
+  "HX_GENERAL": {
+    "file": "assets/emojis/bk_general.png",
+    "name": "bk_general",
+    "fallback": "ℹ️"
+  },
+  "HX_GIVEAWAY": {
+    "file": "assets/emojis/wp_giveaways.png",
+    "name": "wp_giveaways",
+    "fallback": "🎁"
+  },
+  "HX_GREET": {
+    "file": "assets/emojis/wp_greet.png",
+    "name": "wp_greet",
+    "fallback": "👋"
+  },
+  "HX_LEVELING": {
+    "file": "assets/emojis/wp_leveling.png",
+    "name": "wp_leveling",
+    "fallback": "⭐"
+  },
+  "HX_LOGGING": {
+    "file": "assets/emojis/wp_logging.png",
+    "name": "wp_logging",
+    "fallback": "📜"
+  },
+  "HX_MODERATION": {
+    "file": "assets/emojis/wp_moderation.png",
+    "name": "wp_moderation",
+    "fallback": "🔨"
+  },
+  "HX_MUSIC": {
+    "file": "assets/emojis/wp_music.png",
+    "name": "wp_music",
+    "fallback": "🎵"
+  },
+  "HX_NOPREFIX": {
+    "file": "assets/emojis/bk_admin_panel.png",
+    "name": "bk_admin_panel",
+    "fallback": "💎"
+  },
+  "HX_PREMIUM": {
+    "file": "assets/emojis/wp_crown.png",
+    "name": "wp_crown",
+    "fallback": "👑"
+  },
+  "HX_REACTIONROLES": {
+    "file": "assets/emojis/wp_plus.png",
+    "name": "wp_plus",
+    "fallback": "🎭"
+  },
+  "HX_TICKET": {
+    "file": "assets/emojis/wp_tickets.png",
+    "name": "wp_tickets",
+    "fallback": "🎫"
+  },
+  "HX_TRACKER": {
+    "file": "assets/emojis/wp_tracking.png",
+    "name": "wp_tracking",
+    "fallback": "📡"
+  },
+  "HX_VERIFICATION": {
+    "file": "assets/emojis/bk_verification.png",
+    "name": "bk_verification",
+    "fallback": "✅"
+  },
+  "HX_VOICE": {
+    "file": "assets/emojis/wp_voicemaster.png",
+    "name": "wp_voicemaster",
+    "fallback": "🔊"
+  },
+  "HX_BIRTHDAY": {
+    "file": "assets/emojis/bk_birthday.png",
+    "name": "bk_birthday",
+    "fallback": "🎂"
+  },
+  "HX_COUNTING": {
+    "file": "assets/emojis/bk_counting.png",
+    "name": "bk_counting",
+    "fallback": "🔢"
+  },
+  "HX_ENCRYPTION": {
+    "file": "assets/emojis/bk_encryption.png",
+    "name": "bk_encryption",
+    "fallback": "🔐"
+  },
+  "HX_MINECRAFT": {
+    "file": "assets/emojis/bk_minecraft.png",
+    "name": "bk_minecraft",
+    "fallback": "⛏️"
+  },
+  "HX_STICKY": {
+    "file": "assets/emojis/bk_sticky.png",
+    "name": "bk_sticky",
+    "fallback": "📌"
+  },
+  "HX_FASTGREET": {
+    "file": "assets/emojis/wp_greet.png",
+    "name": "wp_greet",
+    "fallback": "👋"
+  },
+  "HX_AI": {
+    "file": "assets/emojis/bk_ai.png",
+    "name": "bk_ai",
+    "fallback": "🧠"
+  },
+  "HX_GAMES": {
+    "file": "assets/emojis/bk_games.png",
+    "name": "bk_games",
+    "fallback": "🎮"
+  },
+  "HX_IMAGEFUN": {
+    "file": "assets/emojis/bk_image.png",
+    "name": "bk_image",
+    "fallback": "🖼️"
+  },
+  "HX_YOUTUBE": {
+    "file": "assets/emojis/bk_live.png",
+    "name": "bk_live",
+    "fallback": "▶️"
+  },
+  "HX_PREFIX": {
+    "file": "assets/emojis/bk_social_media.png",
+    "name": "bk_social_media",
+    "fallback": "⌨️"
+  },
+  "HX_COMMANDS": {
+    "file": "assets/emojis/bk_code.png",
+    "name": "bk_code",
+    "fallback": "📜"
+  },
+  "HX_MODULES": {
+    "file": "assets/emojis/bk_admin_panel.png",
+    "name": "bk_admin_panel",
+    "fallback": "📦"
+  },
+  "HX_HOME": {
+    "file": "assets/emojis/bk_home.png",
+    "name": "bk_home",
+    "fallback": "🏠"
+  },
+  "HX_WARNINGS": {
+    "file": "assets/emojis/wp_info.png",
+    "name": "wp_info",
+    "fallback": "⚠️"
+  },
+  "HX_LEFTBAN": {
+    "file": "assets/emojis/bk_kick.png",
+    "name": "bk_kick",
+    "fallback": "🚪"
+  },
+  "HX_SUGGESTIONS": {
+    "file": "assets/emojis/wp_suggestions.png",
+    "name": "wp_suggestions",
+    "fallback": "💡"
+  },
+  "HX_STARBOARD": {
+    "file": "assets/emojis/wp_crown.png",
+    "name": "wp_crown",
+    "fallback": "⭐"
+  },
+  "HX_POLLS": {
+    "file": "assets/emojis/bk_signal.png",
+    "name": "bk_signal",
+    "fallback": "📊"
+  },
+  "HX_QUESTS": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "🏆"
+  },
+  "HX_INFO": {
+    "file": "assets/emojis/wp_info.png",
+    "name": "wp_info",
+    "fallback": "ℹ️"
+  },
+  "HX_SERVERSTATS": {
+    "file": "assets/emojis/bk_cloud_computing.png",
+    "name": "bk_cloud_computing",
+    "fallback": "📈"
+  },
+  "HX_UPDATES": {
+    "file": "assets/emojis/bk_wifi.png",
+    "name": "bk_wifi",
+    "fallback": "📢"
+  },
+  "MOBILE": {
+    "file": "assets/emojis/wp_utility.png",
+    "name": "wp_utility",
+    "fallback": "▯"
+  },
+  "JAVA": {
+    "file": "assets/emojis/bk_java_script.png",
+    "name": "bk_java_script",
+    "fallback": "▫️"
+  },
+  "HONEYPOT": {
+    "file": "assets/emojis/bk_prisoner.png",
+    "name": "bk_prisoner",
+    "fallback": "🛡️"
+  },
+  "BIRTHDAY": {
+    "file": "assets/emojis/bk_claim.png",
+    "name": "bk_claim",
+    "fallback": "▫️"
+  },
+  "NOTES": {
+    "file": "assets/emojis/wp_logging.png",
+    "name": "wp_logging",
+    "fallback": "▫️"
+  },
+  "SEARCH": {
+    "file": "assets/emojis/wp_search.png",
+    "name": "wp_search",
+    "fallback": "▫️"
+  },
+  "ANALYTICS": {
+    "file": "assets/emojis/bk_signal.png",
+    "name": "bk_signal",
+    "fallback": "▫️"
+  },
+  "ROBOT": {
+    "file": "assets/emojis/bk_robot.png",
+    "name": "bk_robot",
+    "fallback": "▫️"
+  },
+  "RIGHT_ARROW": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▫️"
+  },
+  "WHITE_ARROW": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▫️"
+  },
+  "WICK_ARROW": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "▫️"
+  },
+  "MUSIC_NOTE": {
+    "file": "assets/emojis/wp_music.png",
+    "name": "wp_music",
+    "fallback": "▫️"
+  },
+  "QUEUE": {
+    "file": "assets/emojis/wp_music.png",
+    "name": "wp_music",
+    "fallback": "▫️"
+  },
+  "AUTOPLAY": {
+    "file": "assets/emojis/wp_pause.png",
+    "name": "wp_pause",
+    "fallback": "▫️"
+  },
+  "MYMUSIC": {
+    "file": "assets/emojis/wp_music.png",
+    "name": "wp_music",
+    "fallback": "▫️"
+  },
+  "REWIND": {
+    "file": "assets/emojis/wp_play.png",
+    "name": "wp_play",
+    "fallback": "▫️"
+  },
+  "FORWARD": {
+    "file": "assets/emojis/wp_play.png",
+    "name": "wp_play",
+    "fallback": "▫️"
+  },
+  "HELP_SECURITY": {
+    "file": "assets/emojis/wp_security.png",
+    "name": "wp_security",
+    "fallback": "▫️"
+  },
+  "HELP_PERMIT": {
+    "file": "assets/emojis/wp_automod.png",
+    "name": "wp_automod",
+    "fallback": "▫️"
+  },
+  "HELP_AUTOMOD": {
+    "file": "assets/emojis/wp_automod.png",
+    "name": "wp_automod",
+    "fallback": "▫️"
+  },
+  "HELP_MODERATION": {
+    "file": "assets/emojis/wp_moderation.png",
+    "name": "wp_moderation",
+    "fallback": "▫️"
+  },
+  "HELP_GENERAL": {
+    "file": "assets/emojis/bk_home.png",
+    "name": "bk_home",
+    "fallback": "▫️"
+  },
+  "HELP_VERIFICATION": {
+    "file": "assets/emojis/wp_tick.png",
+    "name": "wp_tick",
+    "fallback": "▫️"
+  },
+  "HELP_UTILITY": {
+    "file": "assets/emojis/wp_utility.png",
+    "name": "wp_utility",
+    "fallback": "▫️"
+  },
+  "HELP_AUTOMATIONS": {
+    "file": "assets/emojis/wp_automation.png",
+    "name": "wp_automation",
+    "fallback": "▫️"
+  },
+  "HELP_AUTORESPONDERS": {
+    "file": "assets/emojis/wp_misc.png",
+    "name": "wp_misc",
+    "fallback": "▫️"
+  },
+  "HELP_VANITY": {
+    "file": "assets/emojis/wp_link.png",
+    "name": "wp_link",
+    "fallback": "▫️"
+  },
+  "HELP_GREETINGS": {
+    "file": "assets/emojis/bk_claim.png",
+    "name": "bk_claim",
+    "fallback": "▫️"
+  },
+  "HELP_MUSIC": {
+    "file": "assets/emojis/wp_music.png",
+    "name": "wp_music",
+    "fallback": "▫️"
+  },
+  "HELP_FUN": {
+    "file": "assets/emojis/bk_game_controller.png",
+    "name": "bk_game_controller",
+    "fallback": "▫️"
+  },
+  "HELP_CUSTOMROLE": {
+    "file": "assets/emojis/bk_member_card.png",
+    "name": "bk_member_card",
+    "fallback": "▫️"
+  },
+  "HELP_VOICE": {
+    "file": "assets/emojis/wp_volume.png",
+    "name": "wp_volume",
+    "fallback": "▫️"
+  },
+  "HELP_TICKETS": {
+    "file": "assets/emojis/wp_tickets.png",
+    "name": "wp_tickets",
+    "fallback": "▫️"
+  },
+  "HELP_LOGGING": {
+    "file": "assets/emojis/wp_logging.png",
+    "name": "wp_logging",
+    "fallback": "▫️"
+  },
+  "HELP_SETTINGS": {
+    "file": "assets/emojis/wp_gear.png",
+    "name": "wp_gear",
+    "fallback": "▫️"
+  },
+  "HELP_CUTE": {
+    "file": "assets/emojis/wp_heart.png",
+    "name": "wp_heart",
+    "fallback": "▫️"
+  },
+  "HELP_LINK": {
+    "file": "assets/emojis/wp_link.png",
+    "name": "wp_link",
+    "fallback": "▫️"
+  },
+  "HX_FUN": {
+    "file": "assets/emojis/bk_fun.png",
+    "name": "bk_fun",
+    "fallback": "🎉"
+  },
+  "HX_JAIL": {
+    "file": "assets/emojis/bk_prisoner.png",
+    "name": "bk_prisoner",
+    "fallback": "⛓"
+  },
+  "HX_NIGHTMODE": {
+    "file": "assets/emojis/bk_clock.png",
+    "name": "bk_clock",
+    "fallback": "🌙"
+  },
+  "HX_MEDIA": {
+    "file": "assets/emojis/bk_image.png",
+    "name": "bk_image",
+    "fallback": "🖼"
+  },
+  "HX_BOOSTMSG": {
+    "file": "assets/emojis/bk_boost.png",
+    "name": "bk_boost",
+    "fallback": "🚀"
+  },
+  "HX_NOTIFY": {
+    "file": "assets/emojis/bk_signal.png",
+    "name": "bk_signal",
+    "fallback": "🔔"
+  },
+  "HX_EMERGENCY": {
+    "file": "assets/emojis/wp_security.png",
+    "name": "wp_security",
+    "fallback": "🚨"
+  },
+  "HX_VCROLE": {
+    "file": "assets/emojis/wp_voicemaster.png",
+    "name": "wp_voicemaster",
+    "fallback": "🎙"
+  },
+  "HX_MOREUTIL": {
+    "file": "assets/emojis/wp_utility.png",
+    "name": "wp_utility",
+    "fallback": "🧰"
+  },
+  "HX_SECURITY": {
+    "file": "assets/emojis/wp_security.png",
+    "name": "wp_security",
+    "fallback": "🛡️"
+  },
+  "HX_LASTFM": {
+    "file": "assets/emojis/wp_lastfm.png",
+    "name": "wp_lastfm",
+    "fallback": "🎧"
+  },
+  "HX_GIVEAWAYS": {
+    "file": "assets/emojis/wp_giveaways.png",
+    "name": "wp_giveaways",
+    "fallback": "🎁"
+  },
+  "HX_VOICEMASTER": {
+    "file": "assets/emojis/wp_voicemaster.png",
+    "name": "wp_voicemaster",
+    "fallback": "🎙️"
+  },
+  "HX_FEEDBACK": {
+    "file": "assets/emojis/wp_feedback.png",
+    "name": "wp_feedback",
+    "fallback": "💬"
+  },
+  "HX_STAFF": {
+    "file": "assets/emojis/wp_staff.png",
+    "name": "wp_staff",
+    "fallback": "📝"
+  },
+  "HX_TICKETS": {
+    "file": "assets/emojis/wp_tickets.png",
+    "name": "wp_tickets",
+    "fallback": "🎫"
+  },
+  "HX_AUTOMATION": {
+    "file": "assets/emojis/wp_automation.png",
+    "name": "wp_automation",
+    "fallback": "⚙️"
+  },
+  "HX_UTILITY": {
+    "file": "assets/emojis/wp_utility.png",
+    "name": "wp_utility",
+    "fallback": "🛠️"
+  },
+  "HX_AUTOPOST": {
+    "file": "assets/emojis/wp_autopost.png",
+    "name": "wp_autopost",
+    "fallback": "🖼️"
+  },
+  "HX_SELFROLE": {
+    "file": "assets/emojis/wp_selfrole.png",
+    "name": "wp_selfrole",
+    "fallback": "🧑"
+  },
+  "HX_TRACKING": {
+    "file": "assets/emojis/wp_tracking.png",
+    "name": "wp_tracking",
+    "fallback": "🔍"
+  },
+  "HX_ROLEPLAY": {
+    "file": "assets/emojis/wp_roleplay.png",
+    "name": "wp_roleplay",
+    "fallback": "🎭"
+  },
+  "HX_LIVELEADERBOARD": {
+    "file": "assets/emojis/wp_liveleaderboard.png",
+    "name": "wp_liveleaderboard",
+    "fallback": "🏆"
+  },
+  "HX_MISC": {
+    "file": "assets/emojis/wp_misc.png",
+    "name": "wp_misc",
+    "fallback": "❓"
+  },
+  "HX_IMAGE_MEME": {
+    "file": "assets/emojis/wp_imagememe.png",
+    "name": "wp_imagememe",
+    "fallback": "🖼️"
+  },
+  "HX_TICK": {
+    "file": "assets/emojis/wp_tick.png",
+    "name": "wp_tick",
+    "fallback": "✅"
+  },
+  "HX_CROSS": {
+    "file": "assets/emojis/wp_cross.png",
+    "name": "wp_cross",
+    "fallback": "❌"
+  },
+  "HX_WARNING": {
+    "file": "assets/emojis/wp_warning.png",
+    "name": "wp_warning",
+    "fallback": "⚠️"
+  },
+  "HX_BAN": {
+    "file": "assets/emojis/wp_ban.png",
+    "name": "wp_ban",
+    "fallback": "🚫"
+  },
+  "HX_LOCK": {
+    "file": "assets/emojis/wp_lock.png",
+    "name": "wp_lock",
+    "fallback": "🔒"
+  },
+  "HX_UNLOCK": {
+    "file": "assets/emojis/wp_unlock.png",
+    "name": "wp_unlock",
+    "fallback": "🔓"
+  },
+  "HX_BELL": {
+    "file": "assets/emojis/wp_bell.png",
+    "name": "wp_bell",
+    "fallback": "🔔"
+  },
+  "HX_CROWN": {
+    "file": "assets/emojis/wp_crown.png",
+    "name": "wp_crown",
+    "fallback": "👑"
+  },
+  "HX_HEART": {
+    "file": "assets/emojis/wp_heart.png",
+    "name": "wp_heart",
+    "fallback": "❤️"
+  },
+  "HX_STAR": {
+    "file": "assets/emojis/wp_star.png",
+    "name": "wp_star",
+    "fallback": "⭐"
+  },
+  "HX_SEARCH": {
+    "file": "assets/emojis/wp_search.png",
+    "name": "wp_search",
+    "fallback": "🔍"
+  },
+  "HX_TRASH": {
+    "file": "assets/emojis/wp_trash.png",
+    "name": "wp_trash",
+    "fallback": "🗑️"
+  },
+  "HX_LINK": {
+    "file": "assets/emojis/wp_link.png",
+    "name": "wp_link",
+    "fallback": "🔗"
+  },
+  "HX_PIN": {
+    "file": "assets/emojis/wp_pin.png",
+    "name": "wp_pin",
+    "fallback": "📍"
+  },
+  "HX_PLAY": {
+    "file": "assets/emojis/wp_play.png",
+    "name": "wp_play",
+    "fallback": "▶️"
+  },
+  "HX_PAUSE": {
+    "file": "assets/emojis/wp_pause.png",
+    "name": "wp_pause",
+    "fallback": "⏸️"
+  },
+  "HX_SKIP": {
+    "file": "assets/emojis/wp_skip.png",
+    "name": "wp_skip",
+    "fallback": "⏭️"
+  },
+  "HX_VOLUME": {
+    "file": "assets/emojis/wp_volume.png",
+    "name": "wp_volume",
+    "fallback": "🔊"
+  },
+  "HX_MUTE": {
+    "file": "assets/emojis/wp_mute.png",
+    "name": "wp_mute",
+    "fallback": "🔇"
+  },
+  "HX_ARROW_RIGHT": {
+    "file": "assets/emojis/wp_arrow_right.png",
+    "name": "wp_arrow_right",
+    "fallback": "➡️"
+  },
+  "HX_ARROW_LEFT": {
+    "file": "assets/emojis/wp_arrow_left.png",
+    "name": "wp_arrow_left",
+    "fallback": "⬅️"
+  },
+  "HX_PLUS": {
+    "file": "assets/emojis/wp_plus.png",
+    "name": "wp_plus",
+    "fallback": "➕"
+  },
+  "HX_MINUS": {
+    "file": "assets/emojis/wp_minus.png",
+    "name": "wp_minus",
+    "fallback": "➖"
+  },
+  "HX_ONLINE": {
+    "file": "assets/emojis/wp_online.png",
+    "name": "wp_online",
+    "fallback": "🟢"
+  },
+  "HX_IDLE": {
+    "file": "assets/emojis/wp_idle.png",
+    "name": "wp_idle",
+    "fallback": "🌙"
+  },
+  "HX_DND": {
+    "file": "assets/emojis/wp_dnd.png",
+    "name": "wp_dnd",
+    "fallback": "⛔"
+  },
+  "HX_OFFLINE": {
+    "file": "assets/emojis/wp_offline.png",
+    "name": "wp_offline",
+    "fallback": "⚫"
+  },
+  "HX_LOADING": {
+    "file": "assets/emojis/wp_loading.png",
+    "name": "wp_loading",
+    "fallback": "⏳"
+  },
+  "HX_GEAR": {
+    "file": "assets/emojis/wp_gear.png",
+    "name": "wp_gear",
+    "fallback": "⚙️"
+  },
+  "HX_ZORWYN": {
+    "file": "assets/emojis/Zorwyn.png",
+    "name": "hx_zorwyn",
+    "fallback": "🤖"
+  },
+  "AUTOMATION_SPIN": {
+    "file": "assets/emojis/wp_automation_spin.gif",
+    "name": "wp_automation_spin",
+    "fallback": "▫️"
+  },
+  "BELL_RING": {
+    "file": "assets/emojis/wp_bell_ring.gif",
+    "name": "wp_bell_ring",
+    "fallback": "▫️"
+  },
+  "CROWN_FLOAT": {
+    "file": "assets/emojis/wp_crown_float.gif",
+    "name": "wp_crown_float",
+    "fallback": "▫️"
+  },
+  "GEAR_SPIN": {
+    "file": "assets/emojis/wp_gear_spin.gif",
+    "name": "wp_gear_spin",
+    "fallback": "▫️"
+  },
+  "GIVEAWAYS_WIGGLE": {
+    "file": "assets/emojis/wp_giveaways_wiggle.gif",
+    "name": "wp_giveaways_wiggle",
+    "fallback": "▫️"
+  },
+  "HEART_PULSE": {
+    "file": "assets/emojis/wp_heart_pulse.gif",
+    "name": "wp_heart_pulse",
+    "fallback": "▫️"
+  },
+  "LEVELING_BOUNCE": {
+    "file": "assets/emojis/wp_leveling_bounce.gif",
+    "name": "wp_leveling_bounce",
+    "fallback": "▫️"
+  },
+  "LOADING_SPIN": {
+    "file": "assets/emojis/wp_loading_spin.gif",
+    "name": "wp_loading_spin",
+    "fallback": "▫️"
+  },
+  "MUSIC_BOUNCE": {
+    "file": "assets/emojis/wp_music_bounce.gif",
+    "name": "wp_music_bounce",
+    "fallback": "▫️"
+  },
+  "ONLINE_BLINK": {
+    "file": "assets/emojis/wp_online_blink.gif",
+    "name": "wp_online_blink",
+    "fallback": "▫️"
+  },
+  "ROLEPLAY_BLINK": {
+    "file": "assets/emojis/wp_roleplay_blink.gif",
+    "name": "wp_roleplay_blink",
+    "fallback": "▫️"
+  },
+  "SHIELD_PULSE": {
+    "file": "assets/emojis/wp_shield_pulse.gif",
+    "name": "wp_shield_pulse",
+    "fallback": "▫️"
+  },
+  "STAR_BOUNCE": {
+    "file": "assets/emojis/wp_star_bounce.gif",
+    "name": "wp_star_bounce",
+    "fallback": "▫️"
+  },
+  "SUGGESTIONS_BLINK": {
+    "file": "assets/emojis/wp_suggestions_blink.gif",
+    "name": "wp_suggestions_blink",
+    "fallback": "▫️"
+  },
+  "TICK_PULSE": {
+    "file": "assets/emojis/wp_tick_pulse.gif",
+    "name": "wp_tick_pulse",
+    "fallback": "▫️"
+  },
+  "TICKETS_FLOAT": {
+    "file": "assets/emojis/wp_tickets_float.gif",
+    "name": "wp_tickets_float",
+    "fallback": "▫️"
+  },
+  "VOICEMASTER_PULSE": {
+    "file": "assets/emojis/wp_voicemaster_pulse.gif",
+    "name": "wp_voicemaster_pulse",
+    "fallback": "▫️"
+  },
+  "WARNING_BLINK": {
+    "file": "assets/emojis/wp_warning_blink.gif",
+    "name": "wp_warning_blink",
+    "fallback": "▫️"
+  }
+}
