@@ -4,7 +4,7 @@ from discord.ext import commands
 import time
 import asyncio
 import traceback
-from utils import emojis as E
+from utils.emojis import E
 
 BLACK = discord.Colour(0x000000)
 
@@ -200,7 +200,7 @@ class AfkSetupView(discord.ui.LayoutView):
         self._build()
 
     def _scope_name(self) -> str:
-        return "🌍 Global AFK" if self.scope == AFK_GLOBAL else "🏠 Server AFK"
+        return f"{E['GLOBAL']} Global AFK" if self.scope == AFK_GLOBAL else f"{E['SERVER']} Server AFK"
 
     def _build(self):
         self.clear_items()
@@ -208,8 +208,8 @@ class AfkSetupView(discord.ui.LayoutView):
         c.add_item(discord.ui.TextDisplay(content=f"{E.AFK}  **Set Your AFK**"))
         c.add_item(discord.ui.Separator(visible=False))
         c.add_item(discord.ui.TextDisplay(content=(
-            "> 🌍  **Global AFK** : works in every server I share with you\n"
-            f"> 🏠  **Server AFK** : works only in **{self.guild.name if self.guild else 'this server'}**"
+            f"> {E['GLOBAL']}  **Global AFK** : works in every server I share with you\n"
+            f"> {E['SERVER']}  **Server AFK** : works only in **{self.guild.name if self.guild else 'this server'}**"
         )))
         c.add_item(discord.ui.Separator())
         c.add_item(discord.ui.TextDisplay(content=(
@@ -219,13 +219,13 @@ class AfkSetupView(discord.ui.LayoutView):
         c.add_item(discord.ui.Separator(visible=False))
 
         options = [discord.SelectOption(
-            label="Global AFK", value="global", emoji="🌍",
+            label="Global AFK", value="global", emoji=E["GLOBAL"],
             description="Active in all servers where we share a server",
             default=self.scope == AFK_GLOBAL,
         )]
         if self.guild is not None:
             options.append(discord.SelectOption(
-                label="Server AFK", value="server", emoji="🏠",
+                label="Server AFK", value="server", emoji=E["SERVER"],
                 description="Active only in this server",
                 default=self.scope != AFK_GLOBAL,
             ))
@@ -344,7 +344,7 @@ class General(commands.Cog):
 
     @staticmethod
     def _scope_text(gid: int) -> str:
-        return "🌍 Global" if gid == AFK_GLOBAL else "🏠 Server"
+        return f"{E['GLOBAL']} Global" if gid == AFK_GLOBAL else f"{E['SERVER']} Server"
 
     def _afk_set_view(self, user, gid: int, reason: str) -> discord.ui.LayoutView:
         container = discord.ui.Container(accent_color=BLACK)

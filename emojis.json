@@ -18,7 +18,7 @@
   "WARNING": {
     "file": "assets/emojis/wp_warning.png",
     "name": "wp_warning",
-    "fallback": "⚠"
+    "fallback": "▫️"
   },
   "LOADING": {
     "file": "assets/emojis/wp_loading.png",
@@ -1068,7 +1068,7 @@
   "HX_ANTINUKE": {
     "file": "assets/emojis/wp_security.png",
     "name": "wp_security",
-    "fallback": "🛡️"
+    "fallback": "▫️"
   },
   "HX_AUTOMOD": {
     "file": "assets/emojis/wp_automod.png",

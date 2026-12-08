@@ -29,7 +29,32 @@ from discord.ext import commands, tasks
 from vision.emojis import E
 
 # Keep Honeypot visually aligned with Antinuke across every response.
-HONEYPOT_EMOJI = E["HX_ANTINUKE"]
+# Cogs load before the startup emoji sync, so resolve the icon lazily at render
+# time instead of freezing the Unicode fallback into every embed.
+class _DynamicEmoji:
+    __slots__ = ("_key", "_retried")
+
+    def __init__(self, key: str) -> None:
+        self._key = key
+        self._retried = False
+
+    def __str__(self) -> str:
+        value = E[self._key]
+        if value == "▫️" and not self._retried:
+            # Startup sync may have just written the uploaded cache; retry once.
+            self._retried = True
+            try:
+                E.reload()
+            except Exception:
+                pass
+            value = E[self._key]
+        return value
+
+    def __format__(self, spec: str) -> str:
+        return format(str(self), spec)
+
+
+HONEYPOT_EMOJI = _DynamicEmoji("HX_ANTINUKE")
 
 DATA_DIR = Path("data")
 DATA_FILE = DATA_DIR / "honeypot.json"
