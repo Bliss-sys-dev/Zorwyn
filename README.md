@@ -171,7 +171,7 @@ Command arguments use spaces, e.g. `&automod whitelist channel #general`.
 
 The tables below list **all 664 commands and subcommands**, grouped by feature. Aliases are shown without a prefix; for a subcommand, append the alias to its parent command.
 
-### 🛠️ Core, Info & Settings
+### Core, Info & Settings
 
 > Prefix management, help, bot/server stats, user and channel info, bot settings, global owner controls and the status panel.
 
@@ -249,7 +249,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 🛡️ Moderation & Purge
+### Moderation & Purge
 
 > Ban, softban, kick, timeout, nickname, channel lock/hide/slowmode, nuke, snipe, warnings, bans and filtered purges.
 
@@ -335,7 +335,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 🎭 Roles & Self-Roles
+### Roles & Self-Roles
 
 > Create, edit and mass-assign roles, temporary roles, role limits, autoroles, reaction roles and bulk role changes.
 
@@ -401,7 +401,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 🔐 Security & Anti-Nuke
+### Security & Anti-Nuke
 
 > Anti-nuke filters, thresholds, punishments, whitelists, panic mode, raid shield, auto-restore, permission audits, honeypot channels and backups.
 
@@ -449,7 +449,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 🤖 AutoMod
+### AutoMod
 
 > Ten native Discord AutoMod rules covering blocked words, invites, scams, NSFW links, Zalgo, emoji floods, spam, profanity, mass mentions and profiles.
 
@@ -479,7 +479,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 👋 Welcome, Goodbye & Invites
+### Welcome, Goodbye & Invites
 
 > Welcome cards, farewells, rejoin messages, join DMs, invite tracking, invite rewards, message activity and live leaderboards.
 
@@ -595,7 +595,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 📈 Leveling & Activity
+### Leveling & Activity
 
 > Text and voice XP, rank cards, level rewards, prestige, seasons, streaks, XP events, multipliers, blacklists and activity stats.
 
@@ -659,7 +659,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 🎵 Music
+### Music
 
 > Lavalink v4 playback, queue management, loop/shuffle/seek, volume, 24/7 mode, filters, synced lyrics, the music panel and Discord Activity remote.
 
@@ -704,7 +704,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 🔊 Voice
+### Voice
 
 > VoiceMaster-style temporary channels, join-to-create, channel ownership, limits, permits, transfers and voice moderation.
 
@@ -756,7 +756,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 🎫 Tickets
+### Tickets
 
 > Ticket panels, categories, claiming, escalation, transcripts, close/reopen/delete and staff-side ticket commands.
 
@@ -782,7 +782,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### ⚙️ Automation
+### Automation
 
 > Auto-responders with exact/contains/starts-with triggers, auto-react triggers and channel auto-react.
 
@@ -807,7 +807,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 📝 Logging
+### Logging
 
 > Per-event server logs, moderation logs, message/member events, webhook logging and moderator activity statistics.
 
@@ -827,7 +827,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 🎉 Community
+### Community
 
 > Suggestions with voting and thresholds, polls, giveaways, feedback and staff applications.
 
@@ -875,7 +875,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 🤖 AI, Fun & Social
+### AI, Fun & Social
 
 > AI chat, ask, explain, summarize, image analysis, code generation, personalities, roleplay GIF actions, image fun and Last.fm.
 
@@ -937,7 +937,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 
 </details>
 
-### 🧰 Utility & Tools
+### Utility & Tools
 
 > Calculator, reminders, todo lists, tags, embeds, container builder, timers, emoji steal, vanity roles, autopost and quality-of-life commands.
 
@@ -1007,7 +1007,7 @@ The tables below list **all 664 commands and subcommands**, grouped by feature. 
 The repository includes a [`render.yaml`](render.yaml) blueprint that creates a **web service** and keeps the bot online.
 
 1. Fork or push this repository to GitHub.
-2. In Render, choose **New → Blueprint** and select this repository.
+2. In Render, choose **New > Blueprint** and select this repository.
 3. Render reads `render.yaml` and provisions the service automatically.
 4. Add the secret environment variables in the Render dashboard:
    - `DISCORD_TOKEN`
@@ -1101,6 +1101,6 @@ curl https://your-service.onrender.com/api/status
 
 <div align="center">
 
-**Made with ❤️ for Discord communities.**
+**Made for Discord communities.**
 
 </div>
