@@ -409,6 +409,29 @@ def build_trigger(spec: RuleSpec, words: list[str]) -> discord.AutoModTrigger:
     raise ValueError(f"Unknown rule: {spec.key}")
 
 
+def merge_keyword_trigger(carrier: RuleSpec, extras: list[RuleSpec],
+                          words: list[str]) -> discord.AutoModTrigger:
+    """Combine keyword rules into one trigger (used when Discord's per-type cap
+    is full because another app owns one of the slots)."""
+    a = build_trigger(carrier, words)
+    kw = list(a.keyword_filter or [])
+    rx = list(a.regex_patterns or [])
+    for extra in extras:
+        b = build_trigger(extra, words)
+        for w in b.keyword_filter or []:
+            if w not in kw:
+                kw.append(w)
+        for r in b.regex_patterns or []:
+            if r not in rx:
+                rx.append(r)
+    kwargs = {"type": discord.AutoModRuleTriggerType.keyword}
+    if kw:
+        kwargs["keyword_filter"] = kw[:MAX_KEYWORDS]
+    if rx:
+        kwargs["regex_patterns"] = rx
+    return discord.AutoModTrigger(**kwargs)
+
+
 def build_actions(spec: RuleSpec, cfg: RuleCfg, log_channel_id: Optional[int],
                   can_timeout: bool) -> list[discord.AutoModRuleAction]:
     Action = discord.AutoModRuleAction
@@ -692,7 +715,7 @@ class RuleConfigModal(discord.ui.Modal):
         res = await self.cog.sync_guild(self.guild, only={self.spec.key},
                                         reason=f"AutoMod rule edited by {interaction.user}")
         problem = res.get(self.spec.key, "")
-        tail = "" if problem in ("created", "updated", "skipped", "") else f"\n{E('WARN')} {problem}"
+        tail = "" if problem in ("created", "updated", "merged", "skipped", "") else f"\n{E('WARN')} {problem}"
         await interaction.followup.send(
             view=notice(f"{E('CHECK')} **{self.spec.title}** updated!\n> Punishment: `{pun}`"
                         + (f"\n> Mute: `{raw}m`" if pun == "Mute" else "") + tail),
@@ -767,6 +790,7 @@ class AutoMod(commands.Cog):
         self._locks: dict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._rule_keys: dict[int, dict[int, Optional[str]]] = {}
         self._type_counts: dict[int, dict[str, int]] = {}
+        self._covered: dict[int, dict[str, str]] = {}
         self._migrate_task: Optional[asyncio.Task] = None
 
     async def cog_load(self):
@@ -884,7 +908,10 @@ class AutoMod(commands.Cog):
             mine = await self._managed_rules(guild)
         except discord.HTTPException:
             return None
-        return {s.key: s.key in mine for s in RULES}
+        state = {s.key: s.key in mine for s in RULES}
+        for covered in self._covered.get(guild.id, {}):
+            state[covered] = True
+        return state
 
     @staticmethod
     def _explain(exc: discord.HTTPException) -> str:
@@ -911,7 +938,7 @@ class AutoMod(commands.Cog):
         bad = self._failures(results)
         if bad:
             reasons = sorted({str(results[k]) for k in results
-                              if results[k] not in ("created", "updated", "skipped")})
+                              if results[k] not in ("created", "updated", "merged", "skipped")})
             log.warning(
                 "AutoMod default setup incomplete in %s (%d/%d rules): %s",
                 guild.id, len(bad), len(results), " | ".join(reasons)[:300],
@@ -950,6 +977,8 @@ class AutoMod(commands.Cog):
             results: dict[str, str] = {}
             keys = self._rule_keys.setdefault(guild.id, {})
             counts = self._type_counts.get(guild.id, {})
+            prev_covered = dict(self._covered.get(guild.id, {}))
+            cover_plan: dict[str, str] = {}
             for spec in RULES:
                 if only and spec.key not in only:
                     continue
@@ -960,12 +989,25 @@ class AutoMod(commands.Cog):
                 if rule is None and not master:
                     results[spec.key] = "skipped"
                     continue
+                cfg = cfgs[spec.key]
                 if rule is None and counts.get(spec.kind, 0) >= RULE_CAPS.get(spec.kind, 99):
                     # Discord's per-type cap is already full (often a rule owned by
-                    # another app), so skip quietly instead of raising a limit error.
-                    results[spec.key] = "skipped"
+                    # another app). For keyword rules we can still keep the protection
+                    # by folding this rule's patterns into another keyword rule we own.
+                    carrier = next(
+                        (s.key for s in RULES
+                         if s.kind == spec.kind and s.key != spec.key and s.key in existing
+                         and s.punishment == spec.punishment), None,
+                    ) or next(
+                        (s.key for s in RULES
+                         if s.kind == spec.kind and s.key != spec.key and s.key in existing), None,
+                    )
+                    if carrier and spec.kind == "keyword" and cfg.enabled and master:
+                        cover_plan[spec.key] = carrier
+                        results[spec.key] = "merged"
+                    else:
+                        results[spec.key] = "skipped"
                     continue
-                cfg = cfgs[spec.key]
                 kwargs = dict(
                     name=spec.name,
                     event_type=event_type_for(spec),
@@ -1000,6 +1042,24 @@ class AutoMod(commands.Cog):
                         results[spec.key] = "Missing permission (Manage Server / Moderate Members)"
                 except discord.HTTPException as exc:
                     results[spec.key] = self._explain(exc)
+
+            # Apply (or remove) the merged keyword patterns. Rebuild every carrier
+            # that was covered before or is covered now, so disabling a rule or a
+            # slot becoming free cleans the old combined trigger up.
+            covered = {m: c for m, c in cover_plan.items() if c in existing}
+            self._covered[guild.id] = covered
+            for carrier in set(prev_covered.values()) | set(covered.values()):
+                rule = existing.get(carrier)
+                if rule is None:
+                    continue
+                extras = [SPECS[m] for m, c in covered.items() if c == carrier]
+                trigger = (merge_keyword_trigger(SPECS[carrier], extras, words)
+                           if extras else build_trigger(SPECS[carrier], words))
+                try:
+                    await rule.edit(trigger=trigger,
+                                    reason=f"{BOT_NAME} AutoMod keyword merge")
+                except discord.HTTPException:
+                    log.debug("Could not update merged trigger for %s", carrier, exc_info=True)
             return results
 
     async def delete_rules(self, guild: discord.Guild, reason: str):
@@ -1015,11 +1075,12 @@ class AutoMod(commands.Cog):
                     pass
             self._rule_keys.pop(guild.id, None)
             self._type_counts.pop(guild.id, None)
+            self._covered.pop(guild.id, None)
 
     @staticmethod
     def _failures(results: dict[str, str]) -> list[str]:
         return [f"{E('CROSS')} **{SPECS[k].title}:** {v}"
-                for k, v in results.items() if v not in ("created", "updated", "skipped")]
+                for k, v in results.items() if v not in ("created", "updated", "merged", "skipped")]
 
     # ---------------- shared command helpers ----------------
 
@@ -1048,6 +1109,17 @@ class AutoMod(commands.Cog):
     async def _main_view(self, ctx) -> AutoModMainView:
         cfgs = await self.store.get_cfgs(ctx.guild.id)
         live = await self.live_state(ctx.guild)
+        # If Discord's keyword slots are all taken (often by another app), fold the
+        # blocked rule into one we own once, so the panel stops showing a false warning.
+        if live is not None:
+            counts = self._type_counts.get(ctx.guild.id, {})
+            blocked = [s for s in RULES
+                       if s.kind == "keyword" and not live.get(s.key)
+                       and counts.get("keyword", 0) >= RULE_CAPS["keyword"]]
+            if blocked:
+                await self.sync_guild(ctx.guild, only={s.key for s in blocked},
+                                       reason=f"{BOT_NAME} AutoMod keyword merge")
+                live = await self.live_state(ctx.guild)
         return AutoModMainView(self, ctx.guild, cfgs, live, ctx.prefix, ctx.author.id,
                                await self.store.is_enabled(ctx.guild.id))
 
@@ -1434,6 +1506,8 @@ class AutoMod(commands.Cog):
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild):
         self._rule_keys.pop(guild.id, None)
+        self._type_counts.pop(guild.id, None)
+        self._covered.pop(guild.id, None)
         self._locks.pop(guild.id, None)
         if self.store.db:
             await self.store.wipe_guild(guild.id)
