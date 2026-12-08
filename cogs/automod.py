@@ -73,6 +73,15 @@ MAX_EXEMPT_ROLES = 20
 MAX_EXEMPT_CHANNELS = 50
 MENTION_LIMIT = 5
 
+# Discord's hard cap on rules per trigger type, per guild (shared with every app).
+RULE_CAPS = {
+    "keyword": 6,
+    "spam": 1,
+    "preset": 1,
+    "mention": 1,
+    "profile": 1,
+}
+
 
 @dataclass(frozen=True)
 class RuleSpec:
@@ -757,6 +766,7 @@ class AutoMod(commands.Cog):
         self.store = Store()
         self._locks: dict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._rule_keys: dict[int, dict[int, Optional[str]]] = {}
+        self._type_counts: dict[int, dict[str, int]] = {}
         self._migrate_task: Optional[asyncio.Task] = None
 
     async def cog_load(self):
@@ -814,6 +824,7 @@ class AutoMod(commands.Cog):
         keys = self._rule_keys.setdefault(guild.id, {})
         mine: dict[str, discord.AutoModRule] = {}
         unclaimed: list[discord.AutoModRule] = []
+        deleted: set[int] = set()
         for r in rules:
             ours = r.creator_id == self.bot.user.id
             tail = r.name.split(" | ", 1)[-1].casefold()
@@ -833,6 +844,7 @@ class AutoMod(commands.Cog):
             if key in mine:  # duplicate - would eat Discord's per-type rule limit
                 try:
                     await r.delete(reason="Duplicate AutoMod rule")
+                    deleted.add(r.id)
                 except discord.HTTPException:
                     pass
                 continue
@@ -847,12 +859,23 @@ class AutoMod(commands.Cog):
             if spec is None:
                 try:
                     await r.delete(reason="Duplicate AutoMod rule")
+                    deleted.add(r.id)
                 except discord.HTTPException:
                     pass
                 continue
             mine[spec.key] = r
             used.add(spec.key)
             keys[r.id] = spec.key
+        # Count every remaining rule by trigger type (including rules owned by other
+        # apps) so we never try to create past Discord's per-type cap.
+        counts: dict[str, int] = defaultdict(int)
+        for r in rules:
+            if r.id in deleted:
+                continue
+            kind = _TRIGGER_KIND.get(r.trigger.type)
+            if kind:
+                counts[kind] += 1
+        self._type_counts[guild.id] = counts
         return mine
 
     async def live_state(self, guild: discord.Guild) -> Optional[dict[str, bool]]:
@@ -926,6 +949,7 @@ class AutoMod(commands.Cog):
 
             results: dict[str, str] = {}
             keys = self._rule_keys.setdefault(guild.id, {})
+            counts = self._type_counts.get(guild.id, {})
             for spec in RULES:
                 if only and spec.key not in only:
                     continue
@@ -934,6 +958,11 @@ class AutoMod(commands.Cog):
                     continue
                 rule = existing.get(spec.key)
                 if rule is None and not master:
+                    results[spec.key] = "skipped"
+                    continue
+                if rule is None and counts.get(spec.kind, 0) >= RULE_CAPS.get(spec.kind, 99):
+                    # Discord's per-type cap is already full (often a rule owned by
+                    # another app), so skip quietly instead of raising a limit error.
                     results[spec.key] = "skipped"
                     continue
                 cfg = cfgs[spec.key]
@@ -954,6 +983,7 @@ class AutoMod(commands.Cog):
                     else:
                         rule = await guild.create_automod_rule(**kwargs)
                         results[spec.key] = "created"
+                        counts[spec.kind] = counts.get(spec.kind, 0) + 1
                     keys[rule.id] = spec.key
                 except discord.Forbidden:
                     perms = guild.me.guild_permissions
@@ -984,6 +1014,7 @@ class AutoMod(commands.Cog):
                 except discord.HTTPException:
                     pass
             self._rule_keys.pop(guild.id, None)
+            self._type_counts.pop(guild.id, None)
 
     @staticmethod
     def _failures(results: dict[str, str]) -> list[str]:
