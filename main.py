@@ -146,7 +146,13 @@ def _guild_prefix(message: discord.Message) -> str:
 
 
 def _get_prefix(bot, message: discord.Message):
-    return commands.when_mentioned_or(_guild_prefix(message))(bot, message)
+    # The server's prefix always works; "Z"/"z" are global aliases so the bot also
+    # answers to Zhelp, Zplay, etc. regardless of a custom prefix.
+    prefixes = []
+    for p in (_guild_prefix(message), "Z", "z"):
+        if p and p not in prefixes:
+            prefixes.append(p)
+    return commands.when_mentioned_or(*prefixes)(bot, message)
 
 
 def _display_prefix(ctx) -> str:

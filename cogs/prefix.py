@@ -317,7 +317,8 @@ class Prefix(commands.Cog):
             TextDisplay(
                 f"### {ARROW} Server Prefix\n\n"
                 f"{TICK} **Current Prefix:** `{current}`\n"
-                f"{ARROW} **Default Prefix:** `{DEFAULT_PREFIX}`\n\n"
+                f"{ARROW} **Default Prefix:** `{DEFAULT_PREFIX}`\n"
+                f"{ARROW} **Also works:** `Z` and `z`\n\n"
                 f"-# Use `{current}setprefix <new>` to change\n"
                 f"-# Use `{current}resetprefix` to reset to default"
             ),
