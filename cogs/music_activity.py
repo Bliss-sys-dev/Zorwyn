@@ -9,6 +9,7 @@ and a small JSON API that controls the existing ZorwynPlayer (cogs/music.py stay
 from __future__ import annotations
 
 import logging as _logging
+import math
 import os
 import platform
 import re
@@ -539,7 +540,7 @@ class MusicActivity(commands.Cog):
             "uptime": uptime,
             "guilds": len(bot.guilds),
             "users": sum(g.member_count or 0 for g in bot.guilds),
-            "latency": round(bot.latency * 1000),
+            "latency": (round(bot.latency * 1000) if math.isfinite(bot.latency) else 0),
             "commands": len(set(bot.commands)),
             "cogs": len(bot.cogs),
             "python": platform.python_version(),
