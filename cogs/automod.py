@@ -113,6 +113,14 @@ RULES: tuple[RuleSpec, ...] = (
 SPECS: dict[str, RuleSpec] = {r.key: r for r in RULES}
 assert len(RULES) == 10 and len(SPECS) == 10
 
+_TRIGGER_KIND = {
+    discord.AutoModRuleTriggerType.keyword: "keyword",
+    discord.AutoModRuleTriggerType.spam: "spam",
+    discord.AutoModRuleTriggerType.keyword_preset: "preset",
+    discord.AutoModRuleTriggerType.mention_spam: "mention",
+    discord.AutoModRuleTriggerType.member_profile: "profile",
+}
+
 DEFAULT_WORDS = ["kys", "kill yourself", "dox", "doxx", "doxing", "swatting"]
 
 INVITE_REGEX = (
@@ -802,21 +810,49 @@ class AutoMod(commands.Cog):
         keyed by rule key. Matching uses the rule title (the part after ' | '), so rules
         created under an old bot name are still recognised instead of duplicated."""
         rules = await guild.fetch_automod_rules()
-        by_title = {s.title: s.key for s in RULES}
+        by_title = {s.title.casefold(): s.key for s in RULES}
         keys = self._rule_keys.setdefault(guild.id, {})
         mine: dict[str, discord.AutoModRule] = {}
+        unclaimed: list[discord.AutoModRule] = []
         for r in rules:
-            key = None
-            if r.creator_id == self.bot.user.id:
-                key = by_title.get(r.name.split(" | ", 1)[-1])
+            ours = r.creator_id == self.bot.user.id
+            tail = r.name.split(" | ", 1)[-1].casefold()
+            key = by_title.get(tail)
+            if key is not None and not (ours or " | " in r.name):
+                # Don't hijack another app's plainly-titled rule.
+                key = None
+            if key is None and ours:
+                # Older builds may have titled rules differently; accept any rule
+                # that contains one of our titles so it is reused instead of recreated.
+                key = next((s.key for s in RULES if s.title.casefold() in r.name.casefold()), None)
             keys[r.id] = key
-            if key and key not in mine:
-                mine[key] = r
-            elif key:  # duplicate - would eat Discord's per-type rule limit
+            if key is None:
+                if ours:
+                    unclaimed.append(r)
+                continue
+            if key in mine:  # duplicate - would eat Discord's per-type rule limit
                 try:
                     await r.delete(reason="Duplicate AutoMod rule")
                 except discord.HTTPException:
                     pass
+                continue
+            mine[key] = r
+        # Adopt leftover rules created by this app under an old/unknown title into
+        # any unused slot of the same trigger type. This stops the per-type limit
+        # errors when a previous deployment already created the full rule set.
+        used = set(mine)
+        for r in unclaimed:
+            kind = _TRIGGER_KIND.get(r.trigger.type)
+            spec = next((s for s in RULES if s.kind == kind and s.key not in used), None)
+            if spec is None:
+                try:
+                    await r.delete(reason="Duplicate AutoMod rule")
+                except discord.HTTPException:
+                    pass
+                continue
+            mine[spec.key] = r
+            used.add(spec.key)
+            keys[r.id] = spec.key
         return mine
 
     async def live_state(self, guild: discord.Guild) -> Optional[dict[str, bool]]:
@@ -830,12 +866,13 @@ class AutoMod(commands.Cog):
     @staticmethod
     def _explain(exc: discord.HTTPException) -> str:
         code = getattr(exc, "code", 0)
-        if code == 30032:
-            return ("Discord's per-server limit for this rule type is reached - delete an "
+        text = exc.text or str(exc)
+        if "AUTO_MODERATION_MAX_RULES_OF_TYPE_EXCEEDED" in text or code == 30032:
+            return ("Discord's per-type AutoMod rule limit is reached - delete an "
                     "unused AutoMod rule (Server Settings > AutoMod), then run automod sync")
         if code == 50035:
-            return f"Discord rejected the rule settings: {(exc.text or str(exc))[:90]}"
-        return (exc.text or str(exc))[:120]
+            return f"Discord rejected the rule settings: {text[:90]}"
+        return text[:120]
 
     async def provision_guild(self, guild: discord.Guild) -> bool:
         """Enable AutoMod by default for a server that has never made a choice.
@@ -850,7 +887,12 @@ class AutoMod(commands.Cog):
         results = await self.sync_guild(guild, reason=f"{BOT_NAME} AutoMod enabled by default")
         bad = self._failures(results)
         if bad:
-            log.warning("AutoMod default setup incomplete in %s: %s", guild.id, results)
+            reasons = sorted({str(results[k]) for k in results
+                              if results[k] not in ("created", "updated", "skipped")})
+            log.warning(
+                "AutoMod default setup incomplete in %s (%d/%d rules): %s",
+                guild.id, len(bad), len(results), " | ".join(reasons)[:300],
+            )
         return True
 
     async def sync_guild(self, guild: discord.Guild, *, only: Optional[set[str]] = None,
