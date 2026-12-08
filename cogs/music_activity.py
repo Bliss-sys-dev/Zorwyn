@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging as _logging
 import os
+import platform
 import re
 import time
 
@@ -203,6 +204,157 @@ async function poll(){try{S=await api('/api/state');at=performance.now();render(
 '''
 
 
+TERMINAL_PAGE = r'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zorwyn — System Status</title>
+<style>
+  :root{
+    --bg:#070b09; --panel:#0b110d; --panel2:#0e1511;
+    --line:#1b2f22; --fg:#d6ffe2; --dim:#6d9b7f;
+    --green:#42f58d; --amber:#ffd166; --red:#ff607c; --blue:#7cc4ff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(66,245,141,.10), transparent 60%),
+      radial-gradient(900px 500px at 90% 110%, rgba(124,196,255,.06), transparent 60%),
+      var(--bg);
+    color:var(--fg);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    display:flex;align-items:center;justify-content:center;padding:28px 16px;
+  }
+  .window{width:min(920px,100%);background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;overflow:hidden;
+    box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 80px rgba(66,245,141,.05)}
+  .titlebar{display:flex;align-items:center;gap:10px;padding:11px 14px;
+    background:#0a0f0c;border-bottom:1px solid var(--line)}
+  .dots{display:flex;gap:7px}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .d1{background:#ff5f57}.d2{background:#febc2e}.d3{background:#28c840}
+  .title{flex:1;text-align:center;color:var(--dim);font-size:12px;
+    letter-spacing:.12em;text-transform:uppercase}
+  .clock{color:var(--dim);font-size:12px}
+  .body{padding:22px 24px 18px;font-size:14px;line-height:1.65}
+  .prompt{color:var(--green)}
+  .path{color:var(--blue)}
+  .cmd{color:#eafff1}
+  .muted{color:var(--dim)}
+  .ok{color:var(--green)}
+  .warn{color:var(--amber)}
+  .bad{color:var(--red)}
+  .line{white-space:pre-wrap}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:10px;margin:18px 0 6px}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+    padding:13px 15px}
+  .card .n{font-size:21px;font-weight:700;color:var(--green);letter-spacing:.02em}
+  .card .l{margin-top:5px;font-size:10.5px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--dim)}
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  td{padding:5px 0;border-bottom:1px dashed rgba(27,47,34,.8);font-size:13px}
+  td:first-child{color:var(--dim);width:38%}
+  td:last-child{text-align:right;color:#eafff1}
+  .sep{color:var(--line);margin:16px 0;overflow:hidden}
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .blink{display:inline-block;width:8px;height:15px;background:var(--green);
+    vertical-align:-2px;animation:blink 1.05s step-end infinite;margin-left:3px}
+  @keyframes blink{50%{opacity:0}}
+  .foot{padding:11px 24px;border-top:1px solid var(--line);background:#0a0f0c;
+    display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--dim)}
+  @media (max-width:520px){.body{padding:18px 16px}.foot{padding:10px 16px;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="dots"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span></div>
+    <div class="title">zorwyn@render:~</div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+  <div class="body">
+    <div class="line"><span class="prompt">zorwyn@render</span>:<span class="path">~</span>$ <span class="cmd">./status --live</span></div>
+    <div class="line muted" id="stamp">initializing…</div>
+    <div class="line" style="margin-top:10px"><span class="ok" id="status">● ONLINE</span><span class="muted" id="identity"> — Zorwyn</span><span class="blink"></span></div>
+
+    <div class="grid">
+      <div class="card"><div class="n" id="uptime">—</div><div class="l">Uptime</div></div>
+      <div class="card"><div class="n" id="guilds">—</div><div class="l">Servers</div></div>
+      <div class="card"><div class="n" id="users">—</div><div class="l">Users</div></div>
+      <div class="card"><div class="n" id="latency">—</div><div class="l">Gateway Ping</div></div>
+      <div class="card"><div class="n" id="commands">—</div><div class="l">Commands</div></div>
+      <div class="card"><div class="n" id="cogs">—</div><div class="l">Modules</div></div>
+    </div>
+
+    <div class="sep">────────────────────────────────────────────────────────</div>
+    <div class="line"><span class="prompt">$</span> <span class="cmd">cat runtime.json</span></div>
+    <table>
+      <tr><td>python</td><td id="python">—</td></tr>
+      <tr><td>discord.py</td><td id="discordpy">—</td></tr>
+      <tr><td>prefix</td><td id="prefix">—</td></tr>
+      <tr><td>shards</td><td id="shards">—</td></tr>
+      <tr><td>state</td><td id="ready">—</td></tr>
+    </table>
+
+    <div class="sep">────────────────────────────────────────────────────────</div>
+    <div class="line muted">links → <a id="support" href="#" target="_blank" rel="noopener">support</a> ·
+      <a href="/music">music activity</a> · <a href="/api/status">api</a></div>
+  </div>
+  <div class="foot"><span>© Zorwyn — always on duty</span><span id="foot">refreshes every 10s</span></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+function fmt(sec){
+  sec=Math.max(0,Math.floor(sec));
+  const d=Math.floor(sec/86400), h=Math.floor(sec%86400/3600),
+        m=Math.floor(sec%3600/60), s=sec%60;
+  return (d?d+'d ':'')+pad(h)+':'+pad(m)+':'+pad(s);
+}
+let base=0, fetched=0;
+function renderUptime(){ if(base) $('uptime').textContent=fmt(base+(Date.now()-fetched)/1000); }
+async function tick(){
+  try{
+    const r=await fetch('/api/status',{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const s=await r.json();
+    base=s.uptime||0; fetched=Date.now();
+    $('identity').textContent=' — '+(s.user||s.name||'Zorwyn');
+    $('guilds').textContent=(s.guilds??0).toLocaleString();
+    $('users').textContent=(s.users??0).toLocaleString();
+    $('latency').textContent=(s.latency??0)+' ms';
+    $('commands').textContent=(s.commands??0).toLocaleString();
+    $('cogs').textContent=(s.cogs??0);
+    $('python').textContent=s.python||'—';
+    $('discordpy').textContent=s.discordpy||'—';
+    $('prefix').textContent='`'+(s.prefix||'&')+'`';
+    $('shards').textContent=s.shards??1;
+    $('ready').textContent=s.ready?'operational':'starting';
+    $('status').textContent=s.ready?'● ONLINE':'● STARTING';
+    $('status').className=s.ready?'ok':'warn';
+    $('stamp').textContent='snapshot '+new Date().toISOString()+' · gateway '+(s.latency??0)+'ms';
+    $('foot').textContent='last check '+new Date().toLocaleTimeString()+' · auto-refresh 10s';
+    const lat=$('latency');
+    lat.classList.remove('bad','warn');
+    if((s.latency??0)>250) lat.classList.add('bad');
+    else if((s.latency??0)>120) lat.classList.add('warn');
+    if(s.support){ const a=$('support'); a.href=s.support; }
+  }catch(e){
+    $('status').textContent='● OFFLINE'; $('status').className='bad';
+    $('ready').textContent='unreachable';
+    $('stamp').textContent='cannot reach /api/status — '+e.message;
+  }
+}
+function clock(){$('clock').textContent=new Date().toLocaleTimeString([], {hour12:false});}
+clock(); setInterval(clock,1000);
+tick(); setInterval(tick,10000); setInterval(renderUptime,1000);
+</script>
+</body></html>
+'''
+
+
 class Fail(Exception):
     """Shown to the user as a toast."""
 
@@ -253,6 +405,9 @@ class MusicActivity(commands.Cog):
         self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30))
         app = web.Application()
         app.router.add_get("/", self.index)
+        app.router.add_get("/music", self.music_page)
+        app.router.add_get("/api/status", self.status)
+        app.router.add_get("/health", self.health)
         app.router.add_get("/api/config", self.config)
         app.router.add_post("/api/token", self.token)
         app.router.add_get("/api/state", self.state)
@@ -368,7 +523,40 @@ class MusicActivity(commands.Cog):
 
     # ---- routes ----
     async def index(self, request):
+        # Discord opens the Activity inside an iframe with these query params;
+        # normal browser visits get the terminal status page instead.
+        if any(k in request.query for k in ("frame_id", "instance_id", "launch_id", "platform")):
+            return await self.music_page(request)
+        return web.Response(text=TERMINAL_PAGE, content_type="text/html",
+                            headers={"Cache-Control": "no-cache"})
+
+    async def music_page(self, request):
         return web.Response(text=PAGE, content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+    async def health(self, request):
+        return web.Response(text="ok", headers={"Cache-Control": "no-store"})
+
+    async def status(self, request):
+        bot = self.bot
+        user = bot.user
+        uptime = max(0, int(time.time() - getattr(bot, "start_time", time.time())))
+        return web.json_response({
+            "ready": bot.is_ready(),
+            "name": getattr(bot, "BOT_NAME", "Zorwyn"),
+            "user": str(user) if user else None,
+            "id": str(user.id) if user else None,
+            "uptime": uptime,
+            "guilds": len(bot.guilds),
+            "users": sum(g.member_count or 0 for g in bot.guilds),
+            "latency": round(bot.latency * 1000),
+            "commands": len(set(bot.commands)),
+            "cogs": len(bot.cogs),
+            "python": platform.python_version(),
+            "discordpy": discord.__version__,
+            "prefix": getattr(bot, "DEFAULT_PREFIX", "&"),
+            "shards": bot.shard_count or 1,
+            "support": getattr(bot, "SUPPORT_SERVER", ""),
+        }, headers={"Cache-Control": "no-store"})
 
     async def config(self, request):
         return web.json_response({"client_id": str(self.bot.application_id or self.bot.user.id)})
