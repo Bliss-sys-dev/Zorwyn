@@ -1829,5 +1829,15 @@
     "file": "assets/emojis/wp_warning_blink.gif",
     "name": "wp_warning_blink",
     "fallback": "▫️"
+  },
+  "AFK_GLOBAL": {
+    "file": "assets/emojis/global.png",
+    "name": "afk_global",
+    "fallback": "▫️"
+  },
+  "AFK_SERVER": {
+    "file": "assets/emojis/Discord_Server_.png",
+    "name": "afk_server",
+    "fallback": "▫️"
   }
 }
