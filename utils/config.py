@@ -73,10 +73,8 @@ WEBSITE = os.getenv("WEBSITE") or DASHBOARD_URL
 STATUS_PAGE = os.getenv("STATUS_PAGE") or (DASHBOARD_URL + "/status")
 
 INVITE_URL = os.getenv("INVITE_URL") or (
-    f"https://discord.com/oauth2/authorize?client_id={CLIENT_ID}"
+    f"https://discord.com/oauth2/authorize?client_id={CLIENT_ID or '1579597705838207282'}"
     "&permissions=8&integration_type=0&scope=bot+applications.commands"
-    if CLIENT_ID
-    else SUPPORT_SERVER
 )
 
 NOPREFIX_LOG_CHANNEL_ID = _int(os.getenv("NOPREFIX_LOG_CHANNEL_ID", ""))

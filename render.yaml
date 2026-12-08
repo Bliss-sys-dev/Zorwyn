@@ -15,6 +15,8 @@ services:
         value: Zorwyn
       - key: BOT_PREFIX
         value: "&"
+      - key: INVITE_URL
+        value: "https://discord.com/oauth2/authorize?client_id=1579597705838207282&permissions=8&integration_type=0&scope=bot+applications.commands"
       - key: BOT_STATUS_TYPE
         value: streaming
       - key: LAVALINK_HOST
