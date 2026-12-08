@@ -212,11 +212,45 @@ class ZorwynBot(commands.Bot):
             f" ({len(failed)} failed)" if failed else "",
         )
 
+        # Register the application commands with Discord. Without this the tree is
+        # built locally but never published, so no slash commands appear in clients.
+        try:
+            synced = await self.tree.sync()
+            log.info("Synced %d slash commands globally", len(synced))
+        except Exception as e:
+            log.warning("Global slash command sync failed: %s", e)
+
+    async def on_guild_join(self, guild: discord.Guild):
+        # Make slash commands available in the new server right away.
+        try:
+            self.tree.copy_global_to(guild=guild)
+            await self.tree.sync(guild=guild)
+            log.info("Synced slash commands to new guild %s", guild.id)
+        except Exception as e:
+            log.debug("Slash sync failed for new guild %s: %s", guild.id, e)
+
     async def on_ready(self):
         if self._ready_once:
             return
         self._ready_once = True
         log.info("Zorwyn ready — %s (%d guilds)", self.user, len(self.guilds))
+
+        # Publish slash commands to every guild so they show up immediately instead of
+        # waiting for global propagation (which can take up to an hour). Sync in small
+        # batches to stay within Discord's application-command rate limits.
+        synced_guilds = 0
+        for i, guild in enumerate(self.guilds):
+            try:
+                self.tree.copy_global_to(guild=guild)
+                await self.tree.sync(guild=guild)
+                synced_guilds += 1
+            except Exception as e:
+                log.debug("Slash sync failed for guild %s: %s", guild.id, e)
+            if (i + 1) % 10 == 0:
+                await asyncio.sleep(1)
+        if self.guilds:
+            log.info("Refreshed slash commands in %d/%d guilds", synced_guilds, len(self.guilds))
+
         if not self._emoji_sync_started:
             self._emoji_sync_started = True
             asyncio.create_task(_auto_upload_emojis())

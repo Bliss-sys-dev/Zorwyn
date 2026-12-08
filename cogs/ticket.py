@@ -2285,8 +2285,19 @@ class TicketCog(commands.Cog, name="Ticket System"):
     async def ticket_sync(self, ctx):
         try:
             synced    = await self.bot.tree.sync()
+            guild_ok  = 0
+            for guild in self.bot.guilds:
+                try:
+                    self.bot.tree.copy_global_to(guild=guild)
+                    await self.bot.tree.sync(guild=guild)
+                    guild_ok += 1
+                except Exception:
+                    pass
             cmds_list = "\n".join(f"`/{c.name}`" for c in synced) or "*None*"
-            await ctx.send(view=quick_view(f"**Synced {len(synced)} slash commands!**\n\n{cmds_list}"))
+            await ctx.send(view=quick_view(
+                f"**Synced {len(synced)} global slash commands!**\n"
+                f"Published to {guild_ok}/{len(self.bot.guilds)} servers.\n\n{cmds_list}"
+            ))
         except Exception as e:
             traceback.print_exc()
             await ctx.send(view=quick_view(f"Sync failed: `{e}`"))
