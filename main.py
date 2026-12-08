@@ -12,6 +12,42 @@ import sys
 import time
 from pathlib import Path
 
+# Restore persisted db/data files from Postgres (Supabase) before anything reads them.
+try:
+    import asyncio as _asyncio
+    from utils import pg_persist as _pg_persist
+    _asyncio.run(_pg_persist.restore())
+except Exception as _pg_err:
+    logging.getLogger("zorwyn").warning("pg_persist restore skipped: %s", _pg_err)
+
+# Allow pointing the local `db/` (and `data/`) folders at a persistent volume via env vars.
+# This keeps settings across deploys on hosts with ephemeral filesystems (e.g. Render).
+for _folder, _env in (("db", "DB_DIR"), ("data", "DATA_DIR")):
+    _target = os.getenv(_env, "").strip()
+    if _target and _target != _folder:
+        _target_path = Path(_target)
+        try:
+            _target_path.mkdir(parents=True, exist_ok=True)
+            _link = Path(_folder)
+            if _link.is_symlink():
+                if _link.resolve() != _target_path.resolve():
+                    _link.unlink()
+                    _link.symlink_to(_target_path)
+            elif _link.exists():
+                # Move the existing local folder out of the way so the volume is used.
+                _backup = Path(f"{_folder}.local_backup")
+                if _backup.exists():
+                    import shutil as _shutil
+                    _shutil.rmtree(_backup)
+                _link.rename(_backup)
+                _link.symlink_to(_target_path)
+            else:
+                _link.symlink_to(_target_path)
+        except OSError as _err:
+            logging.getLogger("zorwyn").warning(
+                "Could not link %s -> %s (%s); using local folder", _folder, _target, _err
+            )
+
 import discord
 from discord.ext import commands, tasks
 
@@ -190,6 +226,7 @@ class ZorwynBot(commands.Bot):
         self.status_index = 0
         self._ready_once  = False
         self._emoji_sync_started = False
+        self._persist_task = None
 
     async def setup_hook(self):
         for d in ("data", "db"):
@@ -233,6 +270,14 @@ class ZorwynBot(commands.Bot):
         if self._ready_once:
             return
         self._ready_once = True
+
+        # Periodically persist db/data to Postgres (Supabase) so settings survive redeploys.
+        try:
+            from utils import pg_persist as _pg_persist
+            if _pg_persist.enabled() and self._persist_task is None:
+                self._persist_task = asyncio.ensure_future(_pg_persist.autosave_loop())
+        except Exception as _e:
+            log.debug("pg_persist autosave not started: %s", _e)
         log.info("Zorwyn ready — %s (%d guilds)", self.user, len(self.guilds))
 
         # Publish slash commands to every guild so they show up immediately instead of
@@ -256,6 +301,16 @@ class ZorwynBot(commands.Bot):
             asyncio.create_task(_auto_upload_emojis())
         if not self.rotate_status.is_running():
             self.rotate_status.start()
+
+    async def close(self):
+        try:
+            from utils import pg_persist as _pg_persist
+            await _pg_persist.save()
+        except Exception as _e:
+            log.debug("pg_persist final save failed: %s", _e)
+        if self._persist_task is not None and not self._persist_task.done():
+            self._persist_task.cancel()
+        await super().close()
 
     def _status_texts(self) -> list[str]:
         users = sum(g.member_count or 0 for g in self.guilds)
