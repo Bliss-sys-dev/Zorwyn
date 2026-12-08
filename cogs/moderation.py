@@ -85,19 +85,6 @@ class Moderation(commands.Cog):
         if not ok:
             return await ctx.send(**denied_container(err))
 
-        confirmed = await confirmation_prompt(ctx, self.bot.user)
-        if not confirmed:
-            m = await ctx.send(
-                **action_container(
-                    "Action Cancelled",
-                    [f"{E.ERROR} The kick was cancelled."],
-                    BLACK,
-                )
-            )
-            await asyncio.sleep(3)
-            await m.delete()
-            return
-
         dm_done = await try_dm(
             member,
             f"You have been **kicked** from **{ctx.guild.name}**.\n"
@@ -144,10 +131,6 @@ class Moderation(commands.Cog):
         ok, err = hierarchy_check(ctx, member)
         if not ok:
             return await ctx.send(**denied_container(err))
-
-        confirmed = await confirmation_prompt(ctx, self.bot.user)
-        if not confirmed:
-            return
 
         dm_done = await try_dm(
             member,
