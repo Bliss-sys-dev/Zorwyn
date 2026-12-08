@@ -233,27 +233,27 @@
   "FIRST": {
     "file": "assets/emojis/wp_arrow_right.png",
     "name": "wp_arrow_right",
-    "fallback": "|◀"
+    "fallback": "⏮️"
   },
   "PREV": {
     "file": "assets/emojis/wp_arrow_right.png",
     "name": "wp_arrow_right",
-    "fallback": "◀"
+    "fallback": "◀️"
   },
   "NEXT": {
     "file": "assets/emojis/wp_arrow_right.png",
     "name": "wp_arrow_right",
-    "fallback": "▶"
+    "fallback": "▶️"
   },
   "LAST": {
     "file": "assets/emojis/wp_arrow_right.png",
     "name": "wp_arrow_right",
-    "fallback": "▶|"
+    "fallback": "⏭️"
   },
   "DELETE": {
     "file": "assets/emojis/wp_trash.png",
     "name": "wp_trash",
-    "fallback": "▫️"
+    "fallback": "🗑️"
   },
   "MEMBERS": {
     "file": "assets/emojis/bk_social_media.png",

@@ -4,17 +4,35 @@ from discord import ui
 from utils import emojis as E
 from vision.emojis import E as _EMGR, partial as _EMOJI_PARTIAL
 
+# Discord rejects non-emoji unicode in component emoji fields, so the nav
+# buttons use real unicode emoji whenever the custom emoji is not ready yet.
+_NAV_FALLBACK = {
+    "FIRST":  "⏮️",
+    "PREV":   "◀️",
+    "DELETE": "🗑️",
+    "NEXT":   "▶️",
+    "LAST":   "⏭️",
+}
+
+
 def _nav_partial(key: str) -> discord.PartialEmoji:
-    return _EMOJI_PARTIAL(key)
+    emoji = _EMOJI_PARTIAL(key)
+    if emoji.id is None:
+        # Cogs load before the startup emoji sync finishes. Re-read the uploaded
+        # cache here so the real custom emoji is used as soon as it is available.
+        try:
+            _EMGR.reload()
+        except Exception:
+            pass
+        emoji = _EMOJI_PARTIAL(key)
+    if emoji.id is not None:
+        return emoji
+    # Last-resort safety net: Discord rejects non-emoji unicode here, so never
+    # send the raw "|◀"/"▶|" fallbacks even if the custom emoji is missing.
+    return discord.PartialEmoji(name=_NAV_FALLBACK[key])
 
 BLACK          = discord.Colour(0x000000)
 ITEMS_PER_PAGE = 7
-
-NAV_FIRST  = _nav_partial("FIRST")
-NAV_PREV   = _nav_partial("PREV")
-NAV_DELETE = _nav_partial("DELETE")
-NAV_NEXT   = _nav_partial("NEXT")
-NAV_LAST   = _nav_partial("LAST")
 
 
 CATEGORIES = {
@@ -660,16 +678,14 @@ class CategoryHelpView(ui.LayoutView):
             content="` <..> <required>  |  [..] [optional]`"
         ))
         container.add_item(ui.Separator())
-        container.add_item(ui.Separator(visible=False))
 
+        # Discord allows at most 10 direct children per Container, so keep every
+        # command on one TextDisplay instead of adding two per command.
+        lines = []
         for cmd_name, desc in page_cmds:
-            container.add_item(ui.TextDisplay(
-                content=f"`{self.prefix}{cmd_name}`"
-            ))
-            container.add_item(ui.TextDisplay(
-                content=f"> {E.ARROW} {desc}"
-            ))
-            container.add_item(ui.Separator(visible=False))
+            lines.append(f"`{self.prefix}{cmd_name}`")
+            lines.append(f"> {E.ARROW} {desc}")
+        container.add_item(ui.TextDisplay(content="\n".join(lines)))
 
         container.add_item(ui.Separator())
 
@@ -687,30 +703,30 @@ class CategoryHelpView(ui.LayoutView):
 
         nav_row = ui.ActionRow(
             ui.Button(
-                emoji=NAV_FIRST,
+                emoji=_nav_partial("FIRST"),
                 style=discord.ButtonStyle.secondary,
                 custom_id="ch_first",
                 disabled=(self.page == 0),
             ),
             ui.Button(
-                emoji=NAV_PREV,
+                emoji=_nav_partial("PREV"),
                 style=discord.ButtonStyle.secondary,
                 custom_id="ch_prev",
                 disabled=(self.page == 0),
             ),
             ui.Button(
-                emoji=NAV_DELETE,
+                emoji=_nav_partial("DELETE"),
                 style=discord.ButtonStyle.danger,
                 custom_id="ch_delete",
             ),
             ui.Button(
-                emoji=NAV_NEXT,
+                emoji=_nav_partial("NEXT"),
                 style=discord.ButtonStyle.secondary,
                 custom_id="ch_next",
                 disabled=(self.page >= total - 1),
             ),
             ui.Button(
-                emoji=NAV_LAST,
+                emoji=_nav_partial("LAST"),
                 style=discord.ButtonStyle.secondary,
                 custom_id="ch_last",
                 disabled=(self.page >= total - 1),

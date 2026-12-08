@@ -93,7 +93,11 @@ async def run():
         uploaded = skipped = failed = 0
         # Name-based cache also ensures aliases share a single application emoji.
         by_name = {name: item for name, item in existing.items()}
-        for key, definition in definitions.items():
+        # Upload nav icons first so help panels can use them as soon as possible.
+        priority = {"FIRST", "PREV", "NEXT", "LAST", "DELETE"}
+        ordered = sorted(definitions.items(),
+                         key=lambda item: 0 if item[0] in priority else 1)
+        for key, definition in ordered:
             if key.startswith("_") or not isinstance(definition, dict):
                 continue
             if definition.get("disabled"):
