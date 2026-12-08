@@ -374,7 +374,7 @@ class Moderation(commands.Cog):
         if member is None:
             return await ctx.send(view=cmd_usage_view(ctx.prefix, "unmute"))
 
-        if not member.timed_out:
+        if member.timed_out_until is None or member.timed_out_until <= discord.utils.utcnow():
             return await ctx.send(**denied_container("That member is not muted!"))
 
         await member.timeout(
