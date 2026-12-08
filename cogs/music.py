@@ -808,7 +808,7 @@ class Music(commands.Cog):
             lines.append(f"`{i}.` {_esc(t.title)[:70]} `{_fmt(_track_secs(t))}`")
         total = sum(_track_secs(t) for t in upcoming)
         await ctx.send(view=_view(
-            f"### {E['LIST']} Queue\n" + "\n".join(lines)
+            f"### {E['QUEUE']} Queue\n" + "\n".join(lines)
             + f"\n-# Page {page}/{pages} \u2022 {len(upcoming)} queued \u2022 {_fmt(total)} total \u2022 Loop: {player.loop_name}"))
 
     @commands.command(name="nowplaying", aliases=["now", "playing", "current"])

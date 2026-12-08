@@ -461,13 +461,13 @@
     "fallback": "▫️"
   },
   "PAUSE": {
-    "file": "assets/emojis/wp_pause.png",
-    "name": "wp_pause",
+    "file": "assets/music emojis/pause.png",
+    "name": "mz_pause",
     "fallback": "Ⅱ"
   },
   "SKIP": {
-    "file": "assets/emojis/wp_skip.png",
-    "name": "wp_skip",
+    "file": "assets/music emojis/skip.png",
+    "name": "mz_skip",
     "fallback": "»"
   },
   "BACKWARD": {
@@ -476,18 +476,18 @@
     "fallback": "«"
   },
   "STOP": {
-    "file": "assets/emojis/bk_record_button.png",
-    "name": "bk_record_button",
+    "file": "assets/music emojis/stop.png",
+    "name": "mz_stop",
     "fallback": "■"
   },
   "LOOP": {
-    "file": "assets/emojis/wp_pause.png",
-    "name": "wp_pause",
+    "file": "assets/music emojis/loop.png",
+    "name": "mz_loop",
     "fallback": "↻"
   },
   "SHUFFLE": {
-    "file": "assets/emojis/wp_pause.png",
-    "name": "wp_pause",
+    "file": "assets/music emojis/shuffle.png",
+    "name": "mz_shuffle",
     "fallback": "⤨"
   },
   "LYRICS": {
@@ -531,8 +531,8 @@
     "fallback": "⌫"
   },
   "NEXT_TRACK": {
-    "file": "assets/emojis/wp_play.png",
-    "name": "wp_play",
+    "file": "assets/music emojis/skip.png",
+    "name": "mz_skip",
     "fallback": "▫️"
   },
   "FILTER": {
@@ -951,18 +951,18 @@
     "fallback": "↗"
   },
   "PLAY": {
-    "file": "assets/emojis/wp_play.png",
-    "name": "wp_play",
+    "file": "assets/music emojis/play.png",
+    "name": "mz_play",
     "fallback": "▶"
   },
   "MUSIC": {
-    "file": "assets/emojis/wp_music.png",
-    "name": "wp_music",
+    "file": "assets/music emojis/music.png",
+    "name": "mz_music",
     "fallback": "♪"
   },
   "VOLUME": {
-    "file": "assets/emojis/wp_volume.png",
-    "name": "wp_volume",
+    "file": "assets/music emojis/volume up.png",
+    "name": "mz_volume_up",
     "fallback": "◖"
   },
   "ACH_FIRST_QUEST": {
@@ -1126,8 +1126,8 @@
     "fallback": "🔨"
   },
   "HX_MUSIC": {
-    "file": "assets/emojis/wp_music.png",
-    "name": "wp_music",
+    "file": "assets/music emojis/music.png",
+    "name": "mz_music",
     "fallback": "🎵"
   },
   "HX_NOPREFIX": {
@@ -1336,33 +1336,33 @@
     "fallback": "▫️"
   },
   "MUSIC_NOTE": {
-    "file": "assets/emojis/wp_music.png",
-    "name": "wp_music",
+    "file": "assets/music emojis/music.png",
+    "name": "mz_music",
     "fallback": "▫️"
   },
   "QUEUE": {
-    "file": "assets/emojis/wp_music.png",
-    "name": "wp_music",
+    "file": "assets/music emojis/music.png",
+    "name": "mz_music",
     "fallback": "▫️"
   },
   "AUTOPLAY": {
-    "file": "assets/emojis/wp_pause.png",
-    "name": "wp_pause",
+    "file": "assets/music emojis/autoplay.png",
+    "name": "mz_autoplay",
     "fallback": "▫️"
   },
   "MYMUSIC": {
-    "file": "assets/emojis/wp_music.png",
-    "name": "wp_music",
+    "file": "assets/music emojis/music.png",
+    "name": "mz_music",
     "fallback": "▫️"
   },
   "REWIND": {
-    "file": "assets/emojis/wp_play.png",
-    "name": "wp_play",
+    "file": "assets/music emojis/play.png",
+    "name": "mz_play",
     "fallback": "▫️"
   },
   "FORWARD": {
-    "file": "assets/emojis/wp_play.png",
-    "name": "wp_play",
+    "file": "assets/music emojis/skip.png",
+    "name": "mz_skip",
     "fallback": "▫️"
   },
   "HELP_SECURITY": {
@@ -1421,8 +1421,8 @@
     "fallback": "▫️"
   },
   "HELP_MUSIC": {
-    "file": "assets/emojis/wp_music.png",
-    "name": "wp_music",
+    "file": "assets/music emojis/music.png",
+    "name": "mz_music",
     "fallback": "▫️"
   },
   "HELP_FUN": {
@@ -1661,23 +1661,23 @@
     "fallback": "📍"
   },
   "HX_PLAY": {
-    "file": "assets/emojis/wp_play.png",
-    "name": "wp_play",
+    "file": "assets/music emojis/play.png",
+    "name": "mz_play",
     "fallback": "▶️"
   },
   "HX_PAUSE": {
-    "file": "assets/emojis/wp_pause.png",
-    "name": "wp_pause",
+    "file": "assets/music emojis/pause.png",
+    "name": "mz_pause",
     "fallback": "⏸️"
   },
   "HX_SKIP": {
-    "file": "assets/emojis/wp_skip.png",
-    "name": "wp_skip",
+    "file": "assets/music emojis/skip.png",
+    "name": "mz_skip",
     "fallback": "⏭️"
   },
   "HX_VOLUME": {
-    "file": "assets/emojis/wp_volume.png",
-    "name": "wp_volume",
+    "file": "assets/music emojis/volume up.png",
+    "name": "mz_volume_up",
     "fallback": "🔊"
   },
   "HX_MUTE": {
@@ -1838,6 +1838,76 @@
   "AFK_SERVER": {
     "file": "assets/emojis/Discord_Server_.png",
     "name": "afk_server",
+    "fallback": "▫️"
+  },
+  "VOLUME_DOWN": {
+    "file": "assets/music emojis/volume down.png",
+    "name": "mz_volume_down",
+    "fallback": "▫️"
+  },
+  "MZ_ADD": {
+    "file": "assets/music emojis/add.png",
+    "name": "mz_add",
+    "fallback": "▫️"
+  },
+  "MZ_APPS": {
+    "file": "assets/music emojis/apps.png",
+    "name": "mz_apps",
+    "fallback": "▫️"
+  },
+  "MZ_ARROW": {
+    "file": "assets/music emojis/arrow.png",
+    "name": "mz_arrow",
+    "fallback": "▫️"
+  },
+  "MZ_CHECKMARK": {
+    "file": "assets/music emojis/checkmark.png",
+    "name": "mz_checkmark",
+    "fallback": "▫️"
+  },
+  "MZ_CROSSMARK": {
+    "file": "assets/music emojis/crossmark.png",
+    "name": "mz_crossmark",
+    "fallback": "▫️"
+  },
+  "MZ_DOT": {
+    "file": "assets/music emojis/dot.png",
+    "name": "mz_dot",
+    "fallback": "▫️"
+  },
+  "MZ_FAVORITE": {
+    "file": "assets/music emojis/Favorite.png",
+    "name": "mz_favorite",
+    "fallback": "▫️"
+  },
+  "MZ_HOME": {
+    "file": "assets/music emojis/home.png",
+    "name": "mz_home",
+    "fallback": "▫️"
+  },
+  "MZ_INFO": {
+    "file": "assets/music emojis/info.png",
+    "name": "mz_info",
+    "fallback": "▫️"
+  },
+  "MZ_REFRESH": {
+    "file": "assets/music emojis/refresh.png",
+    "name": "mz_refresh",
+    "fallback": "▫️"
+  },
+  "MZ_STAR": {
+    "file": "assets/music emojis/star.png",
+    "name": "mz_star",
+    "fallback": "▫️"
+  },
+  "MZ_UTILITY": {
+    "file": "assets/music emojis/utility.png",
+    "name": "mz_utility",
+    "fallback": "▫️"
+  },
+  "MZ_WARN": {
+    "file": "assets/music emojis/warn.png",
+    "name": "mz_warn",
     "fallback": "▫️"
   }
 }

@@ -26,6 +26,7 @@ from cogs.music import (
     ACCENT, DEFAULT_SOURCE, MAX_PLAYLIST, LyricsPages, ZorwynPlayer,
     _esc, _fmt, _track_secs, _view, lavalink_online, now_playing_text,
 )
+from vision.emojis import partial
 
 VOL_STEP = 10
 PICK_COUNT = 8
@@ -86,18 +87,18 @@ class MusicPanel(ui.LayoutView):
         paused = bool(player and player.paused)
         row1 = ui.ActionRow(
             btn("Search", self.on_search, discord.ButtonStyle.primary, "\U0001f50d"),
-            btn("Resume" if paused else "Pause", self.on_toggle, emoji="\u25b6\ufe0f" if paused else "\u23f8\ufe0f",
+            btn("Resume" if paused else "Pause", self.on_toggle, emoji=partial("PLAY") if paused else partial("PAUSE"),
                 disabled=track is None),
-            btn("Skip", self.on_skip, emoji="\u23ed\ufe0f", disabled=track is None),
-            btn("Stop", self.on_stop, discord.ButtonStyle.danger, "\u23f9\ufe0f", disabled=track is None),
+            btn("Skip", self.on_skip, emoji=partial("SKIP"), disabled=track is None),
+            btn("Stop", self.on_stop, discord.ButtonStyle.danger, partial("STOP"), disabled=track is None),
         )
         loop_name = player.loop_name if player else "off"
         row2 = ui.ActionRow(
-            btn(f"Loop: {loop_name}", self.on_loop, emoji="\U0001f501", disabled=player is None),
-            btn("Shuffle", self.on_shuffle, emoji="\U0001f500", disabled=player is None or len(player.queue) < 2),
-            btn("Vol -", self.on_vol_down, emoji="\U0001f509", disabled=player is None),
-            btn("Vol +", self.on_vol_up, emoji="\U0001f50a", disabled=player is None),
-            btn("Lyrics", self.on_lyrics, emoji="\U0001f3a4", disabled=track is None),
+            btn(f"Loop: {loop_name}", self.on_loop, emoji=partial("LOOP"), disabled=player is None),
+            btn("Shuffle", self.on_shuffle, emoji=partial("SHUFFLE"), disabled=player is None or len(player.queue) < 2),
+            btn("Vol -", self.on_vol_down, emoji=partial("VOLUME_DOWN"), disabled=player is None),
+            btn("Vol +", self.on_vol_up, emoji=partial("VOLUME"), disabled=player is None),
+            btn("Lyrics", self.on_lyrics, emoji=partial("MUSIC"), disabled=track is None),
         )
 
         items = [head, ui.Separator(), row1, row2]
