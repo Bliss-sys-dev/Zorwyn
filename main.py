@@ -265,6 +265,12 @@ class ZorwynBot(commands.Bot):
             log.info("Synced slash commands to new guild %s", guild.id)
         except Exception as e:
             log.debug("Slash sync failed for new guild %s: %s", guild.id, e)
+        # Apply configured display-name (nameplate) style to the new server.
+        try:
+            from utils import nameplate as _nameplate
+            await _nameplate.apply_nameplate(self, guild)
+        except Exception as e:
+            log.debug("Nameplate apply failed for new guild %s: %s", guild.id, e)
 
     async def on_ready(self):
         if self._ready_once:
@@ -299,6 +305,12 @@ class ZorwynBot(commands.Bot):
         if not self._emoji_sync_started:
             self._emoji_sync_started = True
             asyncio.create_task(_auto_upload_emojis())
+        # Apply the configured nameplate style to every guild (background, rate-limit aware).
+        try:
+            from utils import nameplate as _nameplate
+            asyncio.create_task(_nameplate.apply_all(self))
+        except Exception as _e:
+            log.debug("Nameplate apply_all not started: %s", _e)
         if not self.rotate_status.is_running():
             self.rotate_status.start()
 

@@ -90,7 +90,7 @@ WEBHOOK_READY = os.getenv("WEBHOOK_READY", "")
 BOT_STATUS_TYPE = os.getenv("BOT_STATUS_TYPE", "streaming").strip().lower()
 
 # Bot display-name style, applied on start and whenever the bot joins a server.
-NAMEPLATE_ENABLED = os.getenv("NAMEPLATE_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
+NAMEPLATE_ENABLED = os.getenv("NAMEPLATE_ENABLED", "true").strip().lower() in ("1", "true", "yes", "on")
 NAMEPLATE_FONT = os.getenv("NAMEPLATE_FONT", "sakura").strip().lower()
 NAMEPLATE_EFFECT = os.getenv("NAMEPLATE_EFFECT", "gradient").strip().lower()
 NAMEPLATE_COLORS = [c.strip() for c in os.getenv("NAMEPLATE_COLORS", "#8B5CF6,#D8B4FE").split(",") if c.strip()]
