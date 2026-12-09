@@ -12,6 +12,13 @@ import sys
 import time
 from pathlib import Path
 
+# Load .env early so DATABASE_URL (and other config) is available for restore.
+try:
+    from dotenv import load_dotenv as _load_dotenv
+    _load_dotenv()
+except Exception:
+    pass
+
 # Restore persisted db/data files from Postgres (Supabase) before anything reads them.
 try:
     import asyncio as _asyncio
