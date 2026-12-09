@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging as _logging
 import re
+import shlex
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -375,23 +376,51 @@ class Role(commands.Cog):
         raw = (raw or "").strip()
         if not raw:
             return [], []
+        # Try the whole input first so a single role whose name contains spaces
+        # (e.g. "Moderator Team") is recognised without quoting.
         try:
-            return [await commands.RoleConverter().convert(ctx, raw)], []
+            role = await commands.RoleConverter().convert(ctx, raw)
+            return [role], []
         except commands.BadArgument:
             pass
         roles: list[discord.Role] = []
         bad: list[str] = []
         seen: set[int] = set()
-        parts = raw.split(",") if "," in raw else re.split(r"\s+", raw)
-        for part in (p.strip() for p in parts if p.strip()):
-            try:
-                role = await commands.RoleConverter().convert(ctx, part)
-            except commands.BadArgument:
-                bad.append(part)
+
+        # Comma-separated entries are resolved independently (each may contain spaces).
+        chunks = [c.strip() for c in raw.split(",") if c.strip()] if "," in raw else [raw]
+        for chunk in chunks:
+            # Tokenise, honouring quotes so "Role One" "Role Two" stays intact.
+            if '"' in chunk or "'" in chunk:
+                try:
+                    toks = shlex.split(chunk)
+                except ValueError:
+                    toks = chunk.split()
+            else:
+                toks = chunk.split()
+            if not toks:
                 continue
-            if role.id not in seen:
-                seen.add(role.id)
-                roles.append(role)
+            # Greedily match the longest run of tokens that names a real role,
+            # so unquoted multi-word role names ("Moderator Team") work too.
+            i = 0
+            n = len(toks)
+            while i < n:
+                matched = False
+                for j in range(n, i, -1):
+                    candidate = " ".join(toks[i:j])
+                    try:
+                        role = await commands.RoleConverter().convert(ctx, candidate)
+                    except commands.BadArgument:
+                        continue
+                    if role.id not in seen:
+                        seen.add(role.id)
+                        roles.append(role)
+                    i = j
+                    matched = True
+                    break
+                if not matched:
+                    bad.append(toks[i])
+                    i += 1
         return roles, bad
 
     async def _assign(self, ctx, member: discord.Member, raw: str,
@@ -570,16 +599,25 @@ class Role(commands.Cog):
     @role.command(name="edit")
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_permissions(manage_roles=True)
-    async def role_edit(self, ctx, role: discord.Role):
+    async def role_edit(self, ctx, *, role: str):
         """Open an interactive editor for name, colour, hoist, mentionable and delete."""
-        problem = self._manage_error(ctx, role)
+        resolved = None
+        try:
+            resolved = await commands.RoleConverter().convert(ctx, role)
+        except commands.BadArgument:
+            return await ctx.send(**denied_container(f"Role `{role}` not found."))
+        problem = self._manage_error(ctx, resolved)
         if problem:
             return await ctx.send(**denied_container(problem))
-        await ctx.send(view=RoleEditView(ctx, role))
+        await ctx.send(view=RoleEditView(ctx, resolved))
 
     @role.command(name="info")
-    async def role_info(self, ctx, role: discord.Role):
+    async def role_info(self, ctx, *, role: str):
         """Show detailed information about a role."""
+        try:
+            role = await commands.RoleConverter().convert(ctx, role)
+        except commands.BadArgument:
+            return await ctx.send(**denied_container(f"Role `{role}` not found."))
         max_members, locked = await _meta(ctx.guild.id, role.id)
         di = role.display_icon
         if isinstance(di, str):
@@ -613,12 +651,29 @@ class Role(commands.Cog):
     @role.command(name="icon")
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_permissions(manage_roles=True)
-    async def role_icon(self, ctx, role: discord.Role, *icon: str):
+    async def role_icon(self, ctx, *args: str):
         """Show a role icon, or set one from an emoji/URL (`remove` to clear)."""
+        if not args:
+            from utils.cmd_help import cmd_usage_view
+            return await ctx.send(view=cmd_usage_view(ctx.prefix, "role"))
+        # Resolve the role from the longest leading run of words so names with
+        # spaces ("Moderator Team") work even when followed by an icon argument.
+        role = None
+        consumed = 0
+        for j in range(len(args), 0, -1):
+            candidate = " ".join(args[:j])
+            try:
+                role = await commands.RoleConverter().convert(ctx, candidate)
+                consumed = j
+                break
+            except commands.BadArgument:
+                continue
+        if role is None:
+            return await ctx.send(**denied_container(f"Role `{args[0]}` not found."))
         problem = self._manage_error(ctx, role)
         if problem:
             return await ctx.send(**denied_container(problem))
-        icon = " ".join(icon).strip()
+        icon = " ".join(args[consumed:]).strip()
         if not icon:
             di = role.display_icon
             if di is None:

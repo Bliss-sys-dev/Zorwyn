@@ -11,10 +11,15 @@ class RoleInfo(commands.Cog):
 
     @commands.command(name="roleinfo", aliases=["ri", "rinfo"])
     @commands.guild_only()
-    async def roleinfo(self, ctx, role: discord.Role = None):
+    async def roleinfo(self, ctx, *, role: str = None):
         if not role:
             from utils.ui import denied_container
             return await ctx.send(**denied_container("Please mention a role!"))
+        try:
+            role = await commands.RoleConverter().convert(ctx, role)
+        except commands.BadArgument:
+            from utils.ui import denied_container
+            return await ctx.send(**denied_container(f"Role `{role}` not found."))
 
         created   = discord.utils.format_dt(role.created_at, style="F")
         created_r = discord.utils.format_dt(role.created_at, style="R")
