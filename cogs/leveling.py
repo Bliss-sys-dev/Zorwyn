@@ -32,7 +32,7 @@ MAX_LEVEL = 500
 MAX_EVENT_SECONDS = 30 * 86400
 
 DEFAULTS = {
-    "enabled": 1, "xp_min": 15, "xp_max": 25, "cooldown": 60,
+    "enabled": 0, "xp_min": 15, "xp_max": 25, "cooldown": 60,
     "voice_enabled": 1, "voice_xp": 10, "stack": 1,
     "announce": "same",  # same | channel | dm | off
     "channel_id": 0,
