@@ -159,15 +159,43 @@ async def save() -> bool:
             pass
 
 
+def _file_signature() -> tuple:
+    """Lightweight signature of the db/ and data/ trees for change detection."""
+    sig = []
+    for folder in ("db", "data"):
+        root = Path(folder)
+        if not root.exists():
+            continue
+        for p in sorted(root.rglob("*")):
+            if p.is_file():
+                try:
+                    st = p.stat()
+                    sig.append((str(p), st.st_size, int(st.st_mtime * 1000)))
+                except OSError:
+                    pass
+    return tuple(sig)
+
+
 async def autosave_loop(interval_seconds: int = 300) -> None:
-    """Periodically save files so crashes don't lose recent changes."""
+    """Save files to Postgres shortly after they change, plus a periodic full save."""
     if not enabled():
         return
     # Initial delay to let startup finish.
     await asyncio.sleep(60)
+    last_sig = _file_signature()
+    last_full = asyncio.get_event_loop().time()
     while True:
         try:
-            await save()
+            await asyncio.sleep(30)
+            sig = _file_signature()
+            now = asyncio.get_event_loop().time()
+            changed = sig != last_sig
+            full_due = (now - last_full) >= interval_seconds
+            if changed or full_due:
+                ok = await save()
+                if ok:
+                    last_sig = _file_signature()
+                    last_full = now
         except Exception as err:
             log.debug("pg_persist autosave error: %s", err)
-        await asyncio.sleep(interval_seconds)
+            await asyncio.sleep(5)
