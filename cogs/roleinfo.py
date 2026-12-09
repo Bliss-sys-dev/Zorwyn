@@ -15,11 +15,19 @@ class RoleInfo(commands.Cog):
         if not role:
             from utils.ui import denied_container
             return await ctx.send(**denied_container("Please mention a role!"))
+        # Resolve by mention/ID first, then case-insensitive name.
+        resolved = None
         try:
-            role = await commands.RoleConverter().convert(ctx, role)
+            resolved = await commands.RoleConverter().convert(ctx, role)
         except commands.BadArgument:
+            for r in ctx.guild.roles:
+                if r.name.lower() == str(role).strip().lower():
+                    resolved = r
+                    break
+        if resolved is None:
             from utils.ui import denied_container
             return await ctx.send(**denied_container(f"Role `{role}` not found."))
+        role = resolved
 
         created   = discord.utils.format_dt(role.created_at, style="F")
         created_r = discord.utils.format_dt(role.created_at, style="R")

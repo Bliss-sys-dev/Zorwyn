@@ -372,6 +372,22 @@ class Role(commands.Cog):
             return False
         return True
 
+    async def _resolve_role(self, ctx: commands.Context, argument: str) -> discord.Role:
+        """Resolve a role by mention, ID, or name (case-insensitive)."""
+        argument = (argument or "").strip()
+        if not argument:
+            raise commands.BadArgument(argument)
+        # Let discord.py handle mentions and IDs first.
+        try:
+            return await commands.RoleConverter().convert(ctx, argument)
+        except commands.BadArgument:
+            pass
+        # Fall back to a case-insensitive name match (RoleConverter is case-sensitive).
+        for role in ctx.guild.roles:
+            if role.name.lower() == argument.lower():
+                return role
+        raise commands.BadArgument(argument)
+
     async def _resolve_roles(self, ctx: commands.Context, raw: str):
         raw = (raw or "").strip()
         if not raw:
@@ -379,7 +395,7 @@ class Role(commands.Cog):
         # Try the whole input first so a single role whose name contains spaces
         # (e.g. "Moderator Team") is recognised without quoting.
         try:
-            role = await commands.RoleConverter().convert(ctx, raw)
+            role = await self._resolve_role(ctx, raw)
             return [role], []
         except commands.BadArgument:
             pass
@@ -409,7 +425,7 @@ class Role(commands.Cog):
                 for j in range(n, i, -1):
                     candidate = " ".join(toks[i:j])
                     try:
-                        role = await commands.RoleConverter().convert(ctx, candidate)
+                        role = await self._resolve_role(ctx, candidate)
                     except commands.BadArgument:
                         continue
                     if role.id not in seen:
@@ -603,7 +619,7 @@ class Role(commands.Cog):
         """Open an interactive editor for name, colour, hoist, mentionable and delete."""
         resolved = None
         try:
-            resolved = await commands.RoleConverter().convert(ctx, role)
+            resolved = await self._resolve_role(ctx, role)
         except commands.BadArgument:
             return await ctx.send(**denied_container(f"Role `{role}` not found."))
         problem = self._manage_error(ctx, resolved)
@@ -615,7 +631,7 @@ class Role(commands.Cog):
     async def role_info(self, ctx, *, role: str):
         """Show detailed information about a role."""
         try:
-            role = await commands.RoleConverter().convert(ctx, role)
+            role = await self._resolve_role(ctx, role)
         except commands.BadArgument:
             return await ctx.send(**denied_container(f"Role `{role}` not found."))
         max_members, locked = await _meta(ctx.guild.id, role.id)
@@ -663,7 +679,7 @@ class Role(commands.Cog):
         for j in range(len(args), 0, -1):
             candidate = " ".join(args[:j])
             try:
-                role = await commands.RoleConverter().convert(ctx, candidate)
+                role = await self._resolve_role(ctx, candidate)
                 consumed = j
                 break
             except commands.BadArgument:
