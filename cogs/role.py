@@ -23,6 +23,7 @@ from utils.ui import (
     confirmation_prompt,
     denied_container,
     info_container,
+    punch_card,
 )
 
 DB_DIR = Path("db")
@@ -31,6 +32,22 @@ MAX_BULK_ROLES = 20
 PACE = 0.35
 MAX_AUTOROLE_DELAY = 600
 MAX_TEMP_SECONDS = 365 * 24 * 3600
+
+# A role with no colour is rendered on Discord as the default grey (#99AAB5).
+_DEFAULT_ROLE_COLOUR = 0x99AAB5
+
+
+def _role_colour(role: discord.Role) -> discord.Colour:
+    return role.colour if role.colour.value else discord.Colour(_DEFAULT_ROLE_COLOUR)
+
+
+def _role_badge(roles: list[discord.Role], emoji: str) -> str:
+    """``+ @A @B`` for one or two roles, ``+ 4 roles`` once the list gets long."""
+    if not roles:
+        return ""
+    if len(roles) <= 2:
+        return f"{emoji}  " + "  ".join(r.mention for r in roles)
+    return f"{emoji}  {len(roles)} roles"
 
 
 # ───────────────────────── database ─────────────────────────
@@ -464,11 +481,27 @@ class Role(commands.Cog):
                 continue
             added.append(role)
             await _history_add(ctx.guild.id, member.id, ctx.author.id, "add", role)
-        lines = [f"{E.ROLE_ADD} {r.mention} → {member.mention}" for r in added]
-        if skipped:
-            lines.append("-# " + " • ".join(skipped[:10]))
-        await ctx.send(**action_container(title if added else "No Roles Changed",
-                                          lines or ["Nothing changed."]))
+        lines = [f"-# {s}" for s in skipped[:10]]
+        if added:
+            await ctx.send(**punch_card(
+                "role_add",
+                member,
+                headline      = title,
+                badge         = _role_badge(added, E.ROLE_ADD),
+                before        = None,
+                after         = added[0].mention if len(added) == 1 else f"**{len(added)} roles**",
+                chips         = [
+                    ("Added", str(len(added))),
+                    ("Roles now", str(len(member.roles))),
+                    ("Position", f"#{max(r.position for r in added)}"),
+                ],
+                moderator     = ctx.author.name,
+                accent        = _role_colour(added[0]) if len(added) == 1 else None,
+                notes         = lines,
+                footer        = f"{member.display_name} can now use everything these roles unlock",
+            ))
+        else:
+            await ctx.send(**action_container("No Roles Changed", lines or ["Nothing changed."]))
 
     async def _remove_roles(self, ctx, member: discord.Member, raw: str,
                             title: str = "Roles Removed!"):
@@ -497,11 +530,27 @@ class Role(commands.Cog):
                 continue
             removed.append(role)
             await _history_add(ctx.guild.id, member.id, ctx.author.id, "remove", role)
-        lines = [f"{E.ROLE_REM} {r.mention} from {member.mention}" for r in removed]
-        if skipped:
-            lines.append("-# " + " • ".join(skipped[:10]))
-        await ctx.send(**action_container(title if removed else "No Roles Changed",
-                                          lines or ["Nothing changed."]))
+        lines = [f"-# {s}" for s in skipped[:10]]
+        if removed:
+            await ctx.send(**punch_card(
+                "role_rem",
+                member,
+                headline      = title,
+                badge         = _role_badge(removed, E.ROLE_REM),
+                before        = removed[0].mention if len(removed) == 1 else f"**{len(removed)} roles**",
+                after         = None,
+                chips         = [
+                    ("Removed", str(len(removed))),
+                    ("Roles now", str(len(member.roles))),
+                    ("Position", f"#{max(r.position for r in removed)}"),
+                ],
+                moderator     = ctx.author.name,
+                accent        = _role_colour(removed[0]) if len(removed) == 1 else None,
+                notes         = lines,
+                footer        = f"{member.display_name} no longer has these roles",
+            ))
+        else:
+            await ctx.send(**action_container("No Roles Changed", lines or ["Nothing changed."]))
 
     # ── group / bare command ─────────────────────────────────
     @commands.group(name="role", aliases=["r"], invoke_without_command=True)

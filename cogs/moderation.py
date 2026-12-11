@@ -8,6 +8,7 @@ from utils.ui import (
     mod_action_container,
     action_container,
     confirmation_prompt,
+    punch_card,
 )
 from utils import emojis as E
 from utils.cmd_help import cmd_usage_view
@@ -348,14 +349,21 @@ class Moderation(commands.Cog):
             raise
 
         await ctx.send(
-            **mod_action_container(
-                action         = f"User have been muted for {duration}!",
-                target_name    = str(member),
-                moderator_name = ctx.author.name,
-                reason         = reason,
-                dm_done        = dm_done,
-                extra_lines    = [f"Duration : `{duration}`"],
-                bot_avatar     = self.bot.user.display_avatar.url,
+            **punch_card(
+                "mute",
+                member,
+                headline      = "Member Muted",
+                badge         = f"{E.MUTE}  Timeout active",
+                before        = "can talk",
+                after         = f"**`{duration}`** silent",
+                chips         = [
+                    ("Duration", duration),
+                    ("Expires", f"<t:{int(until.timestamp())}:R>"),
+                    ("DM", "sent" if dm_done else "closed"),
+                ],
+                moderator     = ctx.author.name,
+                reason        = reason,
+                footer        = f"Until <t:{int(until.timestamp())}:f>",
             )
         )
 
@@ -377,18 +385,28 @@ class Moderation(commands.Cog):
         if member.timed_out_until is None or member.timed_out_until <= discord.utils.utcnow():
             return await ctx.send(**denied_container("That member is not muted!"))
 
+        was_until = member.timed_out_until
+
         await member.timeout(
             None,
             reason=f"[{ctx.author}] {reason or 'No reason'}",
         )
 
         await ctx.send(
-            **mod_action_container(
-                action         = "User have been unmuted!",
-                target_name    = str(member),
-                moderator_name = ctx.author.name,
-                reason         = reason,
-                bot_avatar     = self.bot.user.display_avatar.url,
+            **punch_card(
+                "unmute",
+                member,
+                headline      = "Member Unmuted",
+                badge         = f"{E.UNMUTE}  Timeout lifted",
+                before        = f"until <t:{int(was_until.timestamp())}:t>" if was_until else "muted",
+                after         = "can talk",
+                chips         = [
+                    ("Status", "active"),
+                    ("Time left", "cleared"),
+                ],
+                moderator     = ctx.author.name,
+                reason        = reason,
+                footer        = f"{member.display_name} can speak in {ctx.guild.name} again",
             )
         )
 

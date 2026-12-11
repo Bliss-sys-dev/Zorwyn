@@ -67,6 +67,116 @@ def mod_action_container(
     return {"view": view}
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+#  Punch cards — used by role / mute style commands instead of the plain
+#  "tick + two lines" containers, so add / remove / mute / unmute each have
+#  their own look and pulse straight out of the animated emoji pack.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# kind -> (headline icon, badge icon, pulse icon, accent colour)
+_PUNCH_STYLE = {
+    "role_add": (E.ROLE_ADD, E.HX_PLUS,  E.TICK_PULSE,    discord.Colour(0x2ECC71)),
+    "role_rem": (E.ROLE_REM, E.HX_MINUS, E.WARNING_BLINK, discord.Colour(0xE67E22)),
+    "mute":     (E.MUTE,     E.HX_MUTE,  E.SHIELD_PULSE,  discord.Colour(0xE74C3C)),
+    "unmute":   (E.UNMUTE,   E.HX_MUTE,  E.VOICEMASTER_PULSE, discord.Colour(0x3498DB)),
+}
+
+_MASKED = "||`hidden`||"
+
+
+def _chip(label: str, value: str) -> str:
+    """A tiny inline stat block: one label line, one bold value line."""
+    return f"-# {label}\n**{value}**"
+
+
+def punch_card(
+    kind: str,
+    target: discord.abc.User | discord.Member | None = None,
+    *,
+    headline: str = "",
+    badge: str = "",
+    before: str | None = None,
+    after: str | None = None,
+    chips: list[tuple[str, str]] | None = None,
+    moderator: str | None = None,
+    reason: str | None = None,
+    footer: str | None = None,
+    accent: discord.Colour | None = None,
+    thumbnail: str | None = None,
+    notes: list[str] | None = None,
+) -> dict:
+    """A richer, "punch card" style result panel for role & mute changes.
+
+    Layout::
+
+        ┌ <pulse emoji>  ## Headline
+        │ [avatar]  <plus/minus icon>  badge text
+        │ <target>
+        │ ─────────────────────────────
+        │ Before   →   After
+        │ ─────────────────────────────
+        │ small-label / bold-value  (up to 4)
+        │ ─────────────────────────────
+        │ Moderator · Reason
+        │ notes (skipped / failed lines)
+        └ footer
+
+    ``kind`` is one of ``role_add``, ``role_rem``, ``mute``, ``unmute`` and decides the
+    icon set + accent colour; ``accent`` overrides the colour (e.g. the role's own colour).
+    Every emoji comes from the shared registry, so it degrades to Unicode when the pack
+    has not been uploaded yet. ``before``/``after`` are masked as a spoiler when given as
+    ``None`` so the "what changed" strip still reads left-to-right.
+    """
+    _head_ico, badge_ico, pulse_ico, colour = _PUNCH_STYLE.get(kind, _PUNCH_STYLE["role_add"])
+    colour = accent or colour
+
+    container = ui.Container(accent_color=colour)
+
+    container.add_item(ui.TextDisplay(content=f"{pulse_ico}  ## {headline or 'Done'}"))
+
+    who = f"{E.TARGET}  **{target}**" if target is not None else ""
+    section = ui.Section(accessory=ui.Thumbnail(media=thumbnail or (target.display_avatar.url if target else "")))
+    if badge:
+        section.add_item(ui.TextDisplay(content=f"{badge_ico}  {badge}"))
+    if who:
+        section.add_item(ui.TextDisplay(content=who))
+    container.add_item(section)
+
+    if before is not None or after is not None:
+        container.add_item(ui.Separator())
+        container.add_item(
+            ui.TextDisplay(
+                content=f"{E.ARROW}  {before or _MASKED}   {E.RIGHT_ARROW}   {after or _MASKED}"
+            )
+        )
+
+    chips = [c for c in (chips or []) if c and c[1]]
+    if chips:
+        container.add_item(ui.Separator())
+        for label, value in chips[:4]:
+            container.add_item(ui.TextDisplay(content=_chip(label, value)))
+
+    meta = []
+    if moderator:
+        meta.append(f"{E.MODERATOR} {moderator}")
+    if reason:
+        meta.append(f"{E.REASON} {reason}")
+    if meta:
+        container.add_item(ui.Separator())
+        container.add_item(ui.TextDisplay(content="  ·  ".join(meta)))
+
+    notes = [n for n in (notes or []) if n]
+    if notes:
+        container.add_item(ui.TextDisplay(content="-# " + " • ".join(notes[:10])))
+
+    if footer:
+        container.add_item(ui.TextDisplay(content=f"-# {footer}"))
+
+    view = ui.LayoutView(timeout=None)
+    view.add_item(container)
+    return {"view": view}
+
+
 def action_container(
     title: str,
     lines: list,
