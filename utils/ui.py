@@ -73,10 +73,10 @@ def mod_action_container(
 
 # kind -> (leading icon, accent colour)
 _ACTION_STYLE = {
-    "role_add": (E.SUCCESS_ICO, discord.Colour(0x2ECC71)),
-    "role_rem": (E.SUCCESS_ICO, discord.Colour(0xE67E22)),
-    "mute":     (E.SUCCESS_ICO, discord.Colour(0xE74C3C)),
-    "unmute":   (E.SUCCESS_ICO, discord.Colour(0x3498DB)),
+    "role_add": (E.SUCCESS, discord.Colour(0x2ECC71)),
+    "role_rem": (E.SUCCESS, discord.Colour(0xE67E22)),
+    "mute":     (E.SUCCESS, discord.Colour(0xE74C3C)),
+    "unmute":   (E.SUCCESS, discord.Colour(0x3498DB)),
 }
 
 # The arrow line sits six spaces in, so it tucks underneath the tick.
@@ -105,7 +105,7 @@ def action_result(
 
     container = ui.Container(accent_color=accent or colour)
     container.add_item(ui.TextDisplay(content=f"{icon}  {target}"))
-    container.add_item(ui.TextDisplay(content=f"{_ARROW_INDENT}{E.ARROW_RIGHT2}  {detail}"))
+    container.add_item(ui.TextDisplay(content=f"{_ARROW_INDENT}{E.ARROW}  {detail}"))
     if note:
         container.add_item(ui.TextDisplay(content=f"{_ARROW_INDENT}-# {note}"))
 

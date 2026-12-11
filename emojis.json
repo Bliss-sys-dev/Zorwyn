@@ -1,13 +1,13 @@
 {
   "_comment": "Zorwyn emoji registry (White icon pack). KEY -> icon file. Several keys can share one icon. Icons in assets/emojis are auto-uploaded as application emojis on every bot start; emojis.uploaded.json is the runtime cache of uploaded IDs.",
   "SUCCESS": {
-    "file": "assets/emojis/wp_tick.png",
-    "name": "wp_tick",
+    "file": "assets/emojis/success.png",
+    "name": "success_ico",
     "fallback": "✓"
   },
   "ERROR": {
-    "file": "assets/emojis/wp_cross.png",
-    "name": "wp_cross",
+    "file": "assets/emojis/error.png",
+    "name": "error_ico",
     "fallback": "✕"
   },
   "DENIED": {
@@ -71,8 +71,8 @@
     "fallback": "▫️"
   },
   "CONFIRM": {
-    "file": "assets/emojis/wp_tick.png",
-    "name": "wp_tick",
+    "file": "assets/emojis/success.png",
+    "name": "success_ico",
     "fallback": "▫️"
   },
   "REMOVE": {
@@ -221,24 +221,9 @@
     "fallback": "▫️"
   },
   "ARROW": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
-    "fallback": "›"
-  },
-  "ARROW_RIGHT2": {
     "file": "assets/emojis/arrow-right2.png",
     "name": "arrow_right2",
-    "fallback": "→"
-  },
-  "SUCCESS_ICO": {
-    "file": "assets/emojis/success.png",
-    "name": "success_ico",
-    "fallback": "✓"
-  },
-  "ERROR_ICO": {
-    "file": "assets/emojis/error.png",
-    "name": "error_ico",
-    "fallback": "✕"
+    "fallback": "›"
   },
   "PAGE": {
     "file": "assets/emojis/wp_logging.png",
@@ -246,23 +231,23 @@
     "fallback": "▤"
   },
   "FIRST": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "⏮️"
   },
   "PREV": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "◀️"
   },
   "NEXT": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "▶️"
   },
   "LAST": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "⏭️"
   },
   "DELETE": {
@@ -616,8 +601,8 @@
     "fallback": "▫️"
   },
   "VM_TRANSFER": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "▫️"
   },
   "VM_CLAIM": {
@@ -626,13 +611,13 @@
     "fallback": "▫️"
   },
   "BLK_ARROW": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "▫️"
   },
   "GREY_ARROW": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "▫️"
   },
   "DOT": {
@@ -646,8 +631,8 @@
     "fallback": "▫️"
   },
   "REPLY": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "▫️"
   },
   "HUMAN": {
@@ -766,8 +751,8 @@
     "fallback": "▫️"
   },
   "CHECK_ICO": {
-    "file": "assets/emojis/wp_tick.png",
-    "name": "wp_tick",
+    "file": "assets/emojis/success.png",
+    "name": "success_ico",
     "fallback": "▫️"
   },
   "GIFT": {
@@ -776,8 +761,8 @@
     "fallback": "◇"
   },
   "INVITE_ICO": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "▫️"
   },
   "BLOCK": {
@@ -791,8 +776,8 @@
     "fallback": "▫️"
   },
   "TRACE": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "▫️"
   },
   "WAVE": {
@@ -836,8 +821,8 @@
     "fallback": "▫️"
   },
   "APPLY": {
-    "file": "assets/emojis/wp_tick.png",
-    "name": "wp_tick",
+    "file": "assets/emojis/success.png",
+    "name": "success_ico",
     "fallback": "▫️"
   },
   "PREVIEW": {
@@ -851,13 +836,13 @@
     "fallback": "▫️"
   },
   "BACK": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "▫️"
   },
   "CLOSE": {
-    "file": "assets/emojis/wp_cross.png",
-    "name": "wp_cross",
+    "file": "assets/emojis/error.png",
+    "name": "error_ico",
     "fallback": "▫️"
   },
   "PREMIUM": {
@@ -1041,8 +1026,8 @@
     "fallback": "💫"
   },
   "ACH_PRESTIGE_1": {
-    "file": "assets/emojis/wp_tick.png",
-    "name": "wp_tick",
+    "file": "assets/emojis/success.png",
+    "name": "success_ico",
     "fallback": "🔥"
   },
   "ACH_PRESTIGE_5": {
@@ -1276,8 +1261,8 @@
     "fallback": "📊"
   },
   "HX_QUESTS": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "🏆"
   },
   "HX_INFO": {
@@ -1336,18 +1321,18 @@
     "fallback": "▫️"
   },
   "RIGHT_ARROW": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "▫️"
   },
   "WHITE_ARROW": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "▫️"
   },
   "WICK_ARROW": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "▫️"
   },
   "MUSIC_NOTE": {
@@ -1406,8 +1391,8 @@
     "fallback": "▫️"
   },
   "HELP_VERIFICATION": {
-    "file": "assets/emojis/wp_tick.png",
-    "name": "wp_tick",
+    "file": "assets/emojis/success.png",
+    "name": "success_ico",
     "fallback": "▫️"
   },
   "HELP_UTILITY": {
@@ -1606,13 +1591,13 @@
     "fallback": "🖼️"
   },
   "HX_TICK": {
-    "file": "assets/emojis/wp_tick.png",
-    "name": "wp_tick",
+    "file": "assets/emojis/success.png",
+    "name": "success_ico",
     "fallback": "✅"
   },
   "HX_CROSS": {
-    "file": "assets/emojis/wp_cross.png",
-    "name": "wp_cross",
+    "file": "assets/emojis/error.png",
+    "name": "error_ico",
     "fallback": "❌"
   },
   "HX_WARNING": {
@@ -1701,8 +1686,8 @@
     "fallback": "🔇"
   },
   "HX_ARROW_RIGHT": {
-    "file": "assets/emojis/wp_arrow_right.png",
-    "name": "wp_arrow_right",
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
     "fallback": "➡️"
   },
   "HX_ARROW_LEFT": {
