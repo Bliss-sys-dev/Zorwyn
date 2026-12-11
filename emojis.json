@@ -2,12 +2,12 @@
   "_comment": "Zorwyn emoji registry (White icon pack). KEY -> icon file. Several keys can share one icon. Icons in assets/emojis are auto-uploaded as application emojis on every bot start; emojis.uploaded.json is the runtime cache of uploaded IDs.",
   "SUCCESS": {
     "file": "assets/emojis/success.png",
-    "name": "success_ico",
+    "name": "success",
     "fallback": "✓"
   },
   "ERROR": {
     "file": "assets/emojis/error.png",
-    "name": "error_ico",
+    "name": "error",
     "fallback": "✕"
   },
   "DENIED": {
@@ -72,7 +72,7 @@
   },
   "CONFIRM": {
     "file": "assets/emojis/success.png",
-    "name": "success_ico",
+    "name": "success",
     "fallback": "▫️"
   },
   "REMOVE": {
@@ -752,7 +752,7 @@
   },
   "CHECK_ICO": {
     "file": "assets/emojis/success.png",
-    "name": "success_ico",
+    "name": "success",
     "fallback": "▫️"
   },
   "GIFT": {
@@ -822,7 +822,7 @@
   },
   "APPLY": {
     "file": "assets/emojis/success.png",
-    "name": "success_ico",
+    "name": "success",
     "fallback": "▫️"
   },
   "PREVIEW": {
@@ -842,7 +842,7 @@
   },
   "CLOSE": {
     "file": "assets/emojis/error.png",
-    "name": "error_ico",
+    "name": "error",
     "fallback": "▫️"
   },
   "PREMIUM": {
@@ -1027,7 +1027,7 @@
   },
   "ACH_PRESTIGE_1": {
     "file": "assets/emojis/success.png",
-    "name": "success_ico",
+    "name": "success",
     "fallback": "🔥"
   },
   "ACH_PRESTIGE_5": {
@@ -1392,7 +1392,7 @@
   },
   "HELP_VERIFICATION": {
     "file": "assets/emojis/success.png",
-    "name": "success_ico",
+    "name": "success",
     "fallback": "▫️"
   },
   "HELP_UTILITY": {
@@ -1592,12 +1592,12 @@
   },
   "HX_TICK": {
     "file": "assets/emojis/success.png",
-    "name": "success_ico",
+    "name": "success",
     "fallback": "✅"
   },
   "HX_CROSS": {
     "file": "assets/emojis/error.png",
-    "name": "error_ico",
+    "name": "error",
     "fallback": "❌"
   },
   "HX_WARNING": {
