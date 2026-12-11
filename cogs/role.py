@@ -20,10 +20,10 @@ from utils import emojis as E
 from utils.category_help import CategoryHelpView, get_category
 from utils.ui import (
     action_container,
+    action_result,
     confirmation_prompt,
     denied_container,
     info_container,
-    punch_card,
 )
 
 DB_DIR = Path("db")
@@ -41,13 +41,13 @@ def _role_colour(role: discord.Role) -> discord.Colour:
     return role.colour if role.colour.value else discord.Colour(_DEFAULT_ROLE_COLOUR)
 
 
-def _role_badge(roles: list[discord.Role], emoji: str) -> str:
-    """``+ @A @B`` for one or two roles, ``+ 4 roles`` once the list gets long."""
+def _role_text(roles: list[discord.Role]) -> str:
+    """``@A @B`` for one or two roles, ``4 roles`` once the list gets long."""
     if not roles:
         return ""
     if len(roles) <= 2:
-        return f"{emoji}  " + "  ".join(r.mention for r in roles)
-    return f"{emoji}  {len(roles)} roles"
+        return "  ".join(r.mention for r in roles)
+    return f"**{len(roles)} roles**"
 
 
 # ───────────────────────── database ─────────────────────────
@@ -483,22 +483,12 @@ class Role(commands.Cog):
             await _history_add(ctx.guild.id, member.id, ctx.author.id, "add", role)
         lines = [f"-# {s}" for s in skipped[:10]]
         if added:
-            await ctx.send(**punch_card(
+            await ctx.send(**action_result(
+                member.mention,
+                _role_text(added),
                 "role_add",
-                member,
-                headline      = title,
-                badge         = _role_badge(added, E.ROLE_ADD),
-                before        = None,
-                after         = added[0].mention if len(added) == 1 else f"**{len(added)} roles**",
-                chips         = [
-                    ("Added", str(len(added))),
-                    ("Roles now", str(len(member.roles))),
-                    ("Position", f"#{max(r.position for r in added)}"),
-                ],
-                moderator     = ctx.author.name,
-                accent        = _role_colour(added[0]) if len(added) == 1 else None,
-                notes         = lines,
-                footer        = f"{member.display_name} can now use everything these roles unlock",
+                accent = _role_colour(added[0]) if len(added) == 1 else None,
+                note   = " • ".join(skipped[:5]) if skipped else None,
             ))
         else:
             await ctx.send(**action_container("No Roles Changed", lines or ["Nothing changed."]))
@@ -532,22 +522,12 @@ class Role(commands.Cog):
             await _history_add(ctx.guild.id, member.id, ctx.author.id, "remove", role)
         lines = [f"-# {s}" for s in skipped[:10]]
         if removed:
-            await ctx.send(**punch_card(
+            await ctx.send(**action_result(
+                member.mention,
+                _role_text(removed),
                 "role_rem",
-                member,
-                headline      = title,
-                badge         = _role_badge(removed, E.ROLE_REM),
-                before        = removed[0].mention if len(removed) == 1 else f"**{len(removed)} roles**",
-                after         = None,
-                chips         = [
-                    ("Removed", str(len(removed))),
-                    ("Roles now", str(len(member.roles))),
-                    ("Position", f"#{max(r.position for r in removed)}"),
-                ],
-                moderator     = ctx.author.name,
-                accent        = _role_colour(removed[0]) if len(removed) == 1 else None,
-                notes         = lines,
-                footer        = f"{member.display_name} no longer has these roles",
+                accent = _role_colour(removed[0]) if len(removed) == 1 else None,
+                note   = " • ".join(skipped[:5]) if skipped else None,
             ))
         else:
             await ctx.send(**action_container("No Roles Changed", lines or ["Nothing changed."]))
