@@ -32,6 +32,12 @@ async def main():
     if missing_assets: print("Missing:", missing_assets[:20])
     if oversized: print("Oversized:", oversized[:20])
     if invalid_names: print("Invalid names:", invalid_names[:20])
+    # Without a cache entry a key silently degrades to its Unicode fallback, which looks
+    # like the icon is in use when it is not. Say so loudly, before the remote check.
+    not_uploaded = [k for k in active_keys if not isinstance(cached.get(k), dict) or not cached[k].get("id")]
+    if not_uploaded:
+        print(f"Not uploaded yet ({len(not_uploaded)} keys, using Unicode fallback until the bot starts):")
+        print("  " + ", ".join(sorted(not_uploaded)[:30]))
     if not (TOKEN and CLIENT_ID):
         print("Remote Discord check skipped: DISCORD_TOKEN / CLIENT_ID not configured in .env")
         return 1 if (missing_assets or oversized or invalid_names) else 0

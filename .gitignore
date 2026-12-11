@@ -22,7 +22,6 @@ logs/
 data/
 db/
 *.log
-emojis.uploaded.json
 
 # ---- OS / editors ----
 .DS_Store
