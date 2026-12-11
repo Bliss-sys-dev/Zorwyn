@@ -225,6 +225,21 @@
     "name": "wp_arrow_right",
     "fallback": "›"
   },
+  "ARROW_RIGHT2": {
+    "file": "assets/emojis/arrow-right2.png",
+    "name": "arrow_right2",
+    "fallback": "→"
+  },
+  "SUCCESS_ICO": {
+    "file": "assets/emojis/success.png",
+    "name": "success_ico",
+    "fallback": "✓"
+  },
+  "ERROR_ICO": {
+    "file": "assets/emojis/error.png",
+    "name": "error_ico",
+    "fallback": "✕"
+  },
   "PAGE": {
     "file": "assets/emojis/wp_logging.png",
     "name": "wp_logging",

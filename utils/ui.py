@@ -73,11 +73,14 @@ def mod_action_container(
 
 # kind -> (leading icon, accent colour)
 _ACTION_STYLE = {
-    "role_add": (E.SUCCESS,    discord.Colour(0x2ECC71)),
-    "role_rem": (E.SUCCESS,    discord.Colour(0xE67E22)),
-    "mute":     (E.SUCCESS,    discord.Colour(0xE74C3C)),
-    "unmute":   (E.SUCCESS,    discord.Colour(0x3498DB)),
+    "role_add": (E.SUCCESS_ICO, discord.Colour(0x2ECC71)),
+    "role_rem": (E.SUCCESS_ICO, discord.Colour(0xE67E22)),
+    "mute":     (E.SUCCESS_ICO, discord.Colour(0xE74C3C)),
+    "unmute":   (E.SUCCESS_ICO, discord.Colour(0x3498DB)),
 }
+
+# The arrow line sits three spaces in, so it tucks underneath the tick.
+_ARROW_INDENT = "\u2003" * 3
 
 
 def action_result(
@@ -91,7 +94,7 @@ def action_result(
     """Minimal result panel::
 
         ✓  @user
-        ›  @role
+            →  @role
 
     ``target`` is whatever identifies who was changed (usually a member mention) and
     ``detail`` is what changed (a role mention, a duration, …). ``note`` adds a single
@@ -101,9 +104,9 @@ def action_result(
 
     container = ui.Container(accent_color=accent or colour)
     container.add_item(ui.TextDisplay(content=f"{icon}  {target}"))
-    container.add_item(ui.TextDisplay(content=f"{E.ARROW}  {detail}"))
+    container.add_item(ui.TextDisplay(content=f"{_ARROW_INDENT}{E.ARROW_RIGHT2}  {detail}"))
     if note:
-        container.add_item(ui.TextDisplay(content=f"-# {note}"))
+        container.add_item(ui.TextDisplay(content=f"{_ARROW_INDENT}-# {note}"))
 
     view = ui.LayoutView(timeout=None)
     view.add_item(container)
