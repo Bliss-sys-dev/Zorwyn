@@ -79,8 +79,9 @@ _ACTION_STYLE = {
     "unmute":   (E.SUCCESS_ICO, discord.Colour(0x3498DB)),
 }
 
-# The arrow line sits three spaces in, so it tucks underneath the tick.
-_ARROW_INDENT = "\u2003" * 3
+# The arrow line sits six spaces in, so it tucks underneath the tick.
+# Em-spaces (U+2003) are used because Discord collapses runs of ASCII spaces.
+_ARROW_INDENT = "\u2003" * 6
 
 
 def action_result(
@@ -94,7 +95,7 @@ def action_result(
     """Minimal result panel::
 
         ✓  @user
-            →  @role
+              →  @role
 
     ``target`` is whatever identifies who was changed (usually a member mention) and
     ``detail`` is what changed (a role mention, a duration, …). ``note`` adds a single
