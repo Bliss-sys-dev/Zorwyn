@@ -17,6 +17,10 @@ env/
 .mypy_cache/
 .ruff_cache/
 
+# ---- Reference / third-party sources (not part of the bot) ----
+Clone-project/
+emojis.uploaded.json
+
 # ---- Runtime data / caches ----
 logs/
 data/

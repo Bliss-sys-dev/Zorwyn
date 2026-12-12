@@ -1,20 +1,55 @@
 import discord
-from discord import ui
+from discord import app_commands, ui
 from discord.ext import commands
 import asyncio
 import datetime
+import re
 from utils.ui import (
     denied_container,
-    mod_action_container,
     action_container,
-    action_result,
     confirmation_prompt,
+)
+from utils.modcard import (
+    action_card,
+    attachment_proofs,
+    mod_notice,
+    mod_result_container,
+    proof_urls,
+    protected_target,
 )
 from utils import emojis as E
 from utils.cmd_help import cmd_usage_view
 from utils.category_help import CategoryHelpView, get_category
 
 BLACK = discord.Colour(0x000000)
+
+_DURATION_RE = re.compile(r"(\d+)\s*([smhdw])", re.IGNORECASE)
+_DURATION_UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
+
+
+def parse_duration(text: str | None) -> int | None:
+    """``1h30m`` -> 5400. Returns None when nothing parseable was supplied."""
+    if not text:
+        return None
+    matches = _DURATION_RE.findall(str(text))
+    if not matches:
+        return None
+    total = sum(int(amount) * _DURATION_UNITS[unit.lower()] for amount, unit in matches)
+    return total or None
+
+
+def human_duration(seconds: int) -> str:
+    parts: list[str] = []
+    for suffix, size in (("w", 604800), ("d", 86400), ("h", 3600), ("m", 60), ("s", 1)):
+        amount, seconds = divmod(seconds, size)
+        if amount:
+            parts.append(f"{amount}{suffix}")
+    return " ".join(parts) or "0s"
+
+
+def _prefix(ctx) -> str:
+    """Hybrid commands have no prefix when used as a slash command."""
+    return getattr(ctx, "prefix", None) or "Z"
 
 
 def hierarchy_check(ctx, target: discord.Member) -> tuple[bool, str]:
@@ -60,6 +95,37 @@ class Moderation(commands.Cog):
     def __init__(self, bot):
         self.bot   = bot
         self._snipe: dict[int, dict] = {}
+        self._bg: set[asyncio.Task] = set()
+
+    def _schedule(self, coro) -> None:
+        """Run a delayed expiry task (tempban/temprole) without leaking the task."""
+        task = asyncio.create_task(coro)
+        self._bg.add(task)
+        task.add_done_callback(self._bg.discard)
+
+    async def _expire_tempban(self, guild_id: int, user_id: int, seconds: int) -> None:
+        await asyncio.sleep(seconds)
+        guild = self.bot.get_guild(guild_id)
+        if guild is None:
+            return
+        try:
+            await guild.unban(discord.Object(id=user_id), reason="Tempban expired")
+        except discord.HTTPException:
+            pass
+
+    async def _expire_temprole(self, guild_id: int, user_id: int, role_id: int, seconds: int) -> None:
+        await asyncio.sleep(seconds)
+        guild = self.bot.get_guild(guild_id)
+        if guild is None:
+            return
+        member = guild.get_member(user_id)
+        role = guild.get_role(role_id)
+        if member is None or role is None or role not in member.roles:
+            return
+        try:
+            await member.remove_roles(role, reason="Temporary role expired")
+        except discord.HTTPException:
+            pass
 
     @commands.command(name="kick", aliases=["kickmember"])
     @commands.has_permissions(kick_members=True)
@@ -82,10 +148,18 @@ class Moderation(commands.Cog):
         if member == ctx.guild.me:
             return await ctx.send(**denied_container("I cannot kick myself!"))
 
+        blocked = protected_target(
+            guild=ctx.guild, bot_user=self.bot.user,
+            invoker=ctx.author, target_id=member.id, verb="kick",
+        )
+        if blocked:
+            return await ctx.send(**blocked)
+
         ok, err = hierarchy_check(ctx, member)
         if not ok:
             return await ctx.send(**denied_container(err))
 
+        proofs = proof_urls(ctx)
         dm_done = await try_dm(
             member,
             f"You have been **kicked** from **{ctx.guild.name}**.\n"
@@ -98,13 +172,13 @@ class Moderation(commands.Cog):
             raise
 
         await ctx.send(
-            **mod_action_container(
-                action         = "User have been kicked!",
-                target_name    = str(member),
-                moderator_name = ctx.author.name,
-                reason         = reason,
-                dm_done        = dm_done,
-                bot_avatar     = self.bot.user.display_avatar.url,
+            **mod_result_container(
+                verb       = "kicked",
+                target     = member,
+                moderator  = ctx.author,
+                reason     = reason,
+                proofs     = proofs,
+                note       = None if dm_done else "Couldn't DM the user.",
             )
         )
 
@@ -129,10 +203,18 @@ class Moderation(commands.Cog):
         if member == ctx.guild.me:
             return await ctx.send(**denied_container("I cannot ban myself!"))
 
+        blocked = protected_target(
+            guild=ctx.guild, bot_user=self.bot.user,
+            invoker=ctx.author, target_id=member.id, verb="ban",
+        )
+        if blocked:
+            return await ctx.send(**blocked)
+
         ok, err = hierarchy_check(ctx, member)
         if not ok:
             return await ctx.send(**denied_container(err))
 
+        proofs = proof_urls(ctx)
         dm_done = await try_dm(
             member,
             f"You have been **banned** from **{ctx.guild.name}**.\n"
@@ -148,13 +230,14 @@ class Moderation(commands.Cog):
             raise
 
         await ctx.send(
-            **mod_action_container(
-                action         = "User have been banned!",
-                target_name    = str(member),
-                moderator_name = ctx.author.name,
-                reason         = reason,
-                dm_done        = dm_done,
-                bot_avatar     = self.bot.user.display_avatar.url,
+            **mod_result_container(
+                verb       = "banned",
+                target     = member,
+                moderator  = ctx.author,
+                reason     = reason,
+                duration   = "Permanent",
+                proofs     = proofs,
+                note       = None if dm_done else "Couldn't DM the user.",
             )
         )
 
@@ -186,12 +269,12 @@ class Moderation(commands.Cog):
         )
 
         await ctx.send(
-            **mod_action_container(
-                action         = "User have been unbanned!",
-                target_name    = str(entry.user),
-                moderator_name = ctx.author.name,
-                reason         = reason,
-                bot_avatar     = self.bot.user.display_avatar.url,
+            **mod_result_container(
+                verb       = "unbanned",
+                target     = entry.user,
+                moderator  = ctx.author,
+                reason     = reason,
+                proofs     = proof_urls(ctx),
             )
         )
 
@@ -213,6 +296,13 @@ class Moderation(commands.Cog):
         if member == ctx.author:
             return await ctx.send(**denied_container("You cannot softban yourself!"))
 
+        blocked = protected_target(
+            guild=ctx.guild, bot_user=self.bot.user,
+            invoker=ctx.author, target_id=member.id, verb="softban",
+        )
+        if blocked:
+            return await ctx.send(**blocked)
+
         ok, err = hierarchy_check(ctx, member)
         if not ok:
             return await ctx.send(**denied_container(err))
@@ -221,6 +311,7 @@ class Moderation(commands.Cog):
         if not confirmed:
             return
 
+        proofs = proof_urls(ctx)
         dm_done = await try_dm(
             member,
             f"You have been **softbanned** from **{ctx.guild.name}**.\n"
@@ -247,13 +338,17 @@ class Moderation(commands.Cog):
                     "Please unban them manually."))
 
         await ctx.send(
-            **mod_action_container(
-                action         = "User have been softbanned!",
-                target_name    = str(member),
-                moderator_name = ctx.author.name,
-                reason         = reason,
-                dm_done        = dm_done,
-                bot_avatar     = self.bot.user.display_avatar.url,
+            **mod_result_container(
+                verb       = "softbanned",
+                target     = member,
+                moderator  = ctx.author,
+                reason     = reason,
+                proofs     = proofs,
+                note       = (
+                    "Messages from the last 7 days were deleted. "
+                    if dm_done else
+                    "Messages from the last 7 days were deleted · Couldn't DM the user."
+                ),
             )
         )
 
@@ -272,17 +367,27 @@ class Moderation(commands.Cog):
             return await ctx.send(view=cmd_usage_view(ctx.prefix, "fakeban"))
 
         await ctx.send(
-            **mod_action_container(
-                action         = "User have been banned! (fake)",
-                target_name    = str(member),
-                moderator_name = ctx.author.name,
-                reason         = reason,
-                dm_done        = False,
-                bot_avatar     = self.bot.user.display_avatar.url,
+            **mod_result_container(
+                verb       = "banned (fake)",
+                target     = member,
+                moderator  = ctx.author,
+                reason     = reason,
+                duration   = "Permanent (fake)",
+                proofs     = proof_urls(ctx),
             )
         )
 
-    @commands.command(name="mute", aliases=["timeout"])
+    @commands.hybrid_command(name="mute", aliases=["timeout"], description="Mute a member for a duration")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(moderate_members=True)
+    @app_commands.describe(
+        member="Member to mute",
+        duration="Duration, e.g. 10m, 2h, 1d (max 28 days)",
+        reason="Reason for the mute",
+        proof="Proof image (optional)",
+        proof2="Second proof image (optional)",
+        proof3="Third proof image (optional)",
+    )
     @commands.has_permissions(moderate_members=True)
     @commands.bot_has_permissions(moderate_members=True)
     @commands.guild_only()
@@ -293,13 +398,21 @@ class Moderation(commands.Cog):
         duration: str = None,
         *,
         reason: str = None,
+        proof: discord.Attachment = None,
+        proof2: discord.Attachment = None,
+        proof3: discord.Attachment = None,
     ):
 
         if member is None:
-            return await ctx.send(view=cmd_usage_view(ctx.prefix, "mute"))
+            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "mute"))
 
         if duration is None:
-            return await ctx.send(view=cmd_usage_view(ctx.prefix, "mute"))
+            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "mute"))
+
+        if not ctx.author.guild_permissions.moderate_members:
+            return await ctx.send(**mod_notice("Permission Denied", "You need the **Moderate Members** permission."))
+        if not ctx.guild.me.guild_permissions.moderate_members:
+            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Moderate Members** permission."))
 
         if member == ctx.author:
             return await ctx.send(**denied_container("You cannot mute yourself!"))
@@ -307,25 +420,25 @@ class Moderation(commands.Cog):
         if member == ctx.guild.me:
             return await ctx.send(**denied_container("I cannot mute myself!"))
 
+        blocked = protected_target(
+            guild=ctx.guild, bot_user=self.bot.user,
+            invoker=ctx.author, target_id=member.id, verb="mute",
+        )
+        if blocked:
+            return await ctx.send(**blocked)
+
         ok, err = hierarchy_check(ctx, member)
         if not ok:
             return await ctx.send(**denied_container(err))
 
-        units = {"s": 1, "m": 60, "h": 3600, "d": 86400}
-        try:
-            unit    = duration[-1].lower()
-            amount  = int(duration[:-1])
-            seconds = amount * units[unit]
-        except (KeyError, ValueError, IndexError):
+        seconds = parse_duration(duration)
+        if seconds is None:
             return await ctx.send(
                 **denied_container(
                     "Invalid duration format!\n"
-                    "Use: `10s` `5m` `2h` `1d`"
+                    "Use: `10s` `5m` `2h` `1d` or combinations like `1h30m`"
                 )
             )
-
-        if seconds <= 0:
-            return await ctx.send(**denied_container("Duration must be greater than 0!"))
 
         if seconds > 2_419_200:
             return await ctx.send(
@@ -334,6 +447,7 @@ class Moderation(commands.Cog):
 
         until = discord.utils.utcnow() + datetime.timedelta(seconds=seconds)
 
+        proofs = proof_urls(ctx) or attachment_proofs(proof, proof2, proof3)
         dm_done = await try_dm(
             member,
             f"You have been **muted** in **{ctx.guild.name}** for `{duration}`.\n"
@@ -349,14 +463,21 @@ class Moderation(commands.Cog):
             raise
 
         await ctx.send(
-            **action_result(
-                member.mention,
-                f"muted for `{duration}`",
-                "mute",
+            **mod_result_container(
+                verb       = "muted",
+                target     = member,
+                moderator  = ctx.author,
+                reason     = reason,
+                duration   = human_duration(seconds),
+                proofs     = proofs,
+                note       = None if dm_done else "Couldn't DM the user.",
             )
         )
 
-    @commands.command(name="unmute", aliases=["untimeout"])
+    @commands.hybrid_command(name="unmute", aliases=["untimeout"], description="Remove a member's timeout")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(moderate_members=True)
+    @app_commands.describe(member="Member to unmute", reason="Reason for removing the timeout")
     @commands.has_permissions(moderate_members=True)
     @commands.bot_has_permissions(moderate_members=True)
     @commands.guild_only()
@@ -369,10 +490,18 @@ class Moderation(commands.Cog):
     ):
 
         if member is None:
-            return await ctx.send(view=cmd_usage_view(ctx.prefix, "unmute"))
+            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "unmute"))
+
+        if not ctx.author.guild_permissions.moderate_members:
+            return await ctx.send(**mod_notice("Permission Denied", "You need the **Moderate Members** permission."))
+        if not ctx.guild.me.guild_permissions.moderate_members:
+            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Moderate Members** permission."))
 
         if member.timed_out_until is None or member.timed_out_until <= discord.utils.utcnow():
-            return await ctx.send(**denied_container("That member is not muted!"))
+            return await ctx.send(**mod_notice("Not Muted", f"{member.mention} is not muted."))
+
+        if member == ctx.guild.me:
+            return await ctx.send(**denied_container("I cannot unmute myself!"))
 
         await member.timeout(
             None,
@@ -380,10 +509,278 @@ class Moderation(commands.Cog):
         )
 
         await ctx.send(
-            **action_result(
-                member.mention,
-                "unmuted",
-                "unmute",
+            **mod_result_container(
+                verb       = "unmuted",
+                target     = member,
+                moderator  = ctx.author,
+                reason     = reason,
+                proofs     = proof_urls(ctx),
+            )
+        )
+
+    # ─────────────────────────────────────────────────── temporary ban
+    @commands.hybrid_command(name="tempban", description="Temporarily ban a member")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(ban_members=True)
+    @app_commands.describe(
+        member="Member to temporarily ban",
+        duration="Duration, e.g. 1h, 12h, 7d",
+        reason="Reason for the ban",
+        proof="Proof image (optional)",
+        proof2="Second proof image (optional)",
+        proof3="Third proof image (optional)",
+    )
+    @commands.has_permissions(ban_members=True)
+    @commands.bot_has_permissions(ban_members=True)
+    @commands.guild_only()
+    async def tempban(
+        self,
+        ctx,
+        member: discord.Member = None,
+        duration: str = None,
+        *,
+        reason: str = None,
+        proof: discord.Attachment = None,
+        proof2: discord.Attachment = None,
+        proof3: discord.Attachment = None,
+    ):
+
+        if member is None or duration is None:
+            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "tempban"))
+
+        if not ctx.author.guild_permissions.ban_members:
+            return await ctx.send(**mod_notice("Permission Denied", "You need the **Ban Members** permission."))
+        if not ctx.guild.me.guild_permissions.ban_members:
+            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Ban Members** permission."))
+
+        seconds = parse_duration(duration)
+        if seconds is None:
+            return await ctx.send(
+                **mod_notice("Invalid Duration", "Provide a valid duration such as `1h`, `30m` or `7d`.")
+            )
+
+        if member == ctx.author:
+            return await ctx.send(**denied_container("You cannot tempban yourself!"))
+
+        if member == ctx.guild.me:
+            return await ctx.send(**denied_container("I cannot tempban myself!"))
+
+        blocked = protected_target(
+            guild=ctx.guild, bot_user=self.bot.user,
+            invoker=ctx.author, target_id=member.id, verb="tempban",
+        )
+        if blocked:
+            return await ctx.send(**blocked)
+
+        ok, err = hierarchy_check(ctx, member)
+        if not ok:
+            return await ctx.send(**denied_container(err))
+
+        proofs = proof_urls(ctx) or attachment_proofs(proof, proof2, proof3)
+        try:
+            await ctx.guild.ban(
+                member,
+                reason=f"[TEMPBAN {human_duration(seconds)}] {reason or 'No reason'}",
+                delete_message_days=1,
+            )
+        except discord.HTTPException:
+            return await ctx.send(**mod_notice("Error", "Failed to temporarily ban that member."))
+
+        self._schedule(self._expire_tempban(ctx.guild.id, member.id, seconds))
+        await ctx.send(
+            **mod_result_container(
+                verb       = "temporarily banned",
+                target     = member,
+                moderator  = ctx.author,
+                reason     = reason,
+                duration   = human_duration(seconds),
+                proofs     = proofs,
+                note       = "They will be unbanned automatically when the duration ends.",
+            )
+        )
+
+    # ────────────────────────────────────────────────── temporary role
+    @commands.hybrid_command(name="temprole", description="Temporarily give a role to a member")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_roles=True)
+    @app_commands.describe(
+        member="Member who gets the role",
+        role="Role to add temporarily",
+        duration="Duration, e.g. 1h, 12h, 7d",
+        reason="Reason for the temporary role",
+    )
+    @commands.has_permissions(manage_roles=True)
+    @commands.bot_has_permissions(manage_roles=True)
+    @commands.guild_only()
+    async def temprole(
+        self,
+        ctx,
+        member: discord.Member = None,
+        role: discord.Role = None,
+        duration: str = None,
+        *,
+        reason: str = None,
+    ):
+
+        if member is None or role is None or duration is None:
+            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "temprole"))
+
+        if not ctx.author.guild_permissions.manage_roles:
+            return await ctx.send(**mod_notice("Permission Denied", "You need the **Manage Roles** permission."))
+        if not ctx.guild.me.guild_permissions.manage_roles:
+            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Manage Roles** permission."))
+
+        seconds = parse_duration(duration)
+        if seconds is None:
+            return await ctx.send(
+                **mod_notice("Invalid Duration", "Provide a valid duration such as `1h`, `30m` or `7d`.")
+            )
+
+        if role.is_default():
+            return await ctx.send(**mod_notice("Cannot Manage Role", "The `@everyone` role cannot be managed."))
+
+        if role >= ctx.guild.me.top_role:
+            return await ctx.send(
+                **mod_notice("Role Too High", "I cannot manage a role that is higher than or equal to my highest role.")
+            )
+
+        if ctx.author != ctx.guild.owner and role >= ctx.author.top_role:
+            return await ctx.send(
+                **mod_notice("Role Too High", "You cannot manage a role higher than or equal to your highest role.")
+            )
+
+        if role in member.roles:
+            return await ctx.send(
+                **mod_notice("Role Already Assigned", f"{member.mention} already has {role.mention}.")
+            )
+
+        try:
+            await member.add_roles(
+                role,
+                reason=f"[TEMPROLE {human_duration(seconds)}] {reason or 'No reason'}",
+            )
+        except discord.HTTPException:
+            return await ctx.send(**mod_notice("Error", "Failed to add that role."))
+
+        self._schedule(self._expire_temprole(ctx.guild.id, member.id, role.id, seconds))
+        await ctx.send(
+            **mod_result_container(
+                verb       = f"given {role.mention} for {human_duration(seconds)}",
+                target     = member,
+                moderator  = ctx.author,
+                reason     = reason,
+                duration   = human_duration(seconds),
+                note       = "The role is removed automatically when the duration ends.",
+            )
+        )
+
+    # ─────────────────────────────────────────────────── role give/remove
+    @commands.hybrid_command(name="rolegive", aliases=["giverole"], description="Give a role to a member")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_roles=True)
+    @app_commands.describe(member="Member who gets the role", role="Role to give")
+    @commands.has_permissions(manage_roles=True)
+    @commands.bot_has_permissions(manage_roles=True)
+    @commands.guild_only()
+    async def rolegive(
+        self,
+        ctx,
+        member: discord.Member = None,
+        role: discord.Role = None,
+    ):
+
+        if member is None or role is None:
+            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "rolegive"))
+
+        if not ctx.author.guild_permissions.manage_roles:
+            return await ctx.send(**mod_notice("Permission Denied", "You need the **Manage Roles** permission."))
+        if not ctx.guild.me.guild_permissions.manage_roles:
+            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Manage Roles** permission."))
+
+        if role.is_default():
+            return await ctx.send(**mod_notice("Cannot Manage Role", "The `@everyone` role cannot be managed."))
+
+        if role >= ctx.guild.me.top_role:
+            return await ctx.send(
+                **mod_notice("Role Too High", "I cannot manage a role that is higher than or equal to my highest role.")
+            )
+
+        if ctx.author != ctx.guild.owner and role >= ctx.author.top_role:
+            return await ctx.send(
+                **mod_notice("Role Too High", "You cannot manage a role higher than or equal to your highest role.")
+            )
+
+        if role in member.roles:
+            return await ctx.send(
+                **mod_notice("Role Already Assigned", f"{member.mention} already has {role.mention}.")
+            )
+
+        try:
+            await member.add_roles(role, reason=f"[ROLEGIVE] By {ctx.author}")
+        except discord.HTTPException:
+            return await ctx.send(**mod_notice("Error", "Failed to give that role."))
+
+        await ctx.send(
+            **mod_result_container(
+                verb       = f"given {role.mention}",
+                target     = member,
+                moderator  = ctx.author,
+                reason     = None,
+            )
+        )
+
+    @commands.hybrid_command(name="roleremove", aliases=["removerole", "takerole"],
+                             description="Remove a role from a member")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_roles=True)
+    @app_commands.describe(member="Member to take the role from", role="Role to remove")
+    @commands.has_permissions(manage_roles=True)
+    @commands.bot_has_permissions(manage_roles=True)
+    @commands.guild_only()
+    async def roleremove(
+        self,
+        ctx,
+        member: discord.Member = None,
+        role: discord.Role = None,
+    ):
+
+        if member is None or role is None:
+            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "roleremove"))
+
+        if not ctx.author.guild_permissions.manage_roles:
+            return await ctx.send(**mod_notice("Permission Denied", "You need the **Manage Roles** permission."))
+        if not ctx.guild.me.guild_permissions.manage_roles:
+            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Manage Roles** permission."))
+
+        if role.is_default():
+            return await ctx.send(**mod_notice("Cannot Manage Role", "The `@everyone` role cannot be managed."))
+
+        if role >= ctx.guild.me.top_role:
+            return await ctx.send(
+                **mod_notice("Role Too High", "I cannot manage a role that is higher than or equal to my highest role.")
+            )
+
+        if ctx.author != ctx.guild.owner and role >= ctx.author.top_role:
+            return await ctx.send(
+                **mod_notice("Role Too High", "You cannot manage a role higher than or equal to your highest role.")
+            )
+
+        if role not in member.roles:
+            return await ctx.send(
+                **mod_notice("Role Not Found", f"{member.mention} does not have {role.mention}.")
+            )
+
+        try:
+            await member.remove_roles(role, reason=f"[ROLEREMOVE] By {ctx.author}")
+        except discord.HTTPException:
+            return await ctx.send(**mod_notice("Error", "Failed to remove that role."))
+
+        await ctx.send(
+            **mod_result_container(
+                verb       = f"stripped of {role.mention}",
+                target     = member,
+                moderator  = ctx.author,
+                reason     = None,
             )
         )
 
@@ -421,7 +818,10 @@ class Moderation(commands.Cog):
             )
         )
 
-    @commands.command(name="lock")
+    @commands.hybrid_command(name="lock", description="Stop everyone from talking in a channel")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_channels=True)
+    @app_commands.describe(channel="Channel to lock (default: current)", reason="Reason for the lock")
     @commands.has_permissions(manage_channels=True)
     @commands.bot_has_permissions(manage_channels=True)
     @commands.guild_only()
@@ -433,7 +833,16 @@ class Moderation(commands.Cog):
         reason: str = None,
     ):
 
+        if not ctx.author.guild_permissions.manage_channels:
+            return await ctx.send(**mod_notice("Permission Denied", "You need the **Manage Channels** permission."))
+        if not ctx.guild.me.guild_permissions.manage_channels:
+            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Manage Channels** permission."))
+
         ch = channel or ctx.channel
+        overwrite = ch.overwrites_for(ctx.guild.default_role)
+        if overwrite.send_messages is False:
+            return await ctx.send(**mod_notice("Already Locked", f"{ch.mention} is already locked."))
+
         await ch.set_permissions(
             ctx.guild.default_role,
             send_messages=False,
@@ -444,17 +853,19 @@ class Moderation(commands.Cog):
         )
 
         await ctx.send(
-            **action_container(
-                f"{E.LOCK} Channel Locked!",
-                [
-                    f"{E.CHANNEL} **Channel:** {ch.mention}",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                    f"{E.REASON} **Reason:** `{reason or 'No reason provided'}`",
-                ],
+            **action_card(
+                title     = "Channel Locked",
+                line      = f"{ch.mention} locked",
+                moderator = ctx.author,
+                reason    = reason,
+                icon      = E.WARNING,
             )
         )
 
-    @commands.command(name="unlock")
+    @commands.hybrid_command(name="unlock", description="Let everyone talk in a channel again")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_channels=True)
+    @app_commands.describe(channel="Channel to unlock (default: current)", reason="Reason for the unlock")
     @commands.has_permissions(manage_channels=True)
     @commands.bot_has_permissions(manage_channels=True)
     @commands.guild_only()
@@ -466,10 +877,20 @@ class Moderation(commands.Cog):
         reason: str = None,
     ):
 
+        if not ctx.author.guild_permissions.manage_channels:
+            return await ctx.send(**mod_notice("Permission Denied", "You need the **Manage Channels** permission."))
+        if not ctx.guild.me.guild_permissions.manage_channels:
+            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Manage Channels** permission."))
+
         ch = channel or ctx.channel
+        overwrite = ch.overwrites_for(ctx.guild.default_role)
+        if overwrite.send_messages is not False:
+            return await ctx.send(**mod_notice("Not Locked", f"{ch.mention} is not locked."))
+
+        # Reset to neutral instead of "allow": allowing punches through category/role rules.
         await ch.set_permissions(
             ctx.guild.default_role,
-            send_messages=True,
+            send_messages=None,
             send_messages_in_threads=None,
             create_public_threads=None,
             create_private_threads=None,
@@ -477,13 +898,12 @@ class Moderation(commands.Cog):
         )
 
         await ctx.send(
-            **action_container(
-                f"{E.UNLOCK} Channel Unlocked!",
-                [
-                    f"{E.CHANNEL} **Channel:** {ch.mention}",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                    f"{E.REASON} **Reason:** `{reason or 'No reason provided'}`",
-                ],
+            **action_card(
+                title     = "Channel Unlocked",
+                line      = f"{ch.mention} unlocked",
+                moderator = ctx.author,
+                reason    = reason,
+                icon      = E.SUCCESS,
             )
         )
 

@@ -1909,5 +1909,601 @@
     "file": "assets/music emojis/warn.png",
     "name": "mz_warn",
     "fallback": "▫️"
-  }
+  },
+  "CZ_ADD": {
+    "file": "assets/emojis/cz_add.png",
+    "name": "cz_add",
+    "fallback": "+"
+  },
+  "CZ_ARROW_LEFT": {
+    "file": "assets/emojis/cz_arrow_left.png",
+    "name": "cz_arrow_left",
+    "fallback": "‹"
+  },
+  "CZ_ARROW_RIGHT": {
+    "file": "assets/emojis/cz_arrow_right.png",
+    "name": "cz_arrow_right",
+    "fallback": "›"
+  },
+  "CZ_BIRTHDAY": {
+    "file": "assets/emojis/cz_birthday.png",
+    "name": "cz_birthday",
+    "fallback": "◈"
+  },
+  "CZ_BUMP": {
+    "file": "assets/emojis/cz_bump.png",
+    "name": "cz_bump",
+    "fallback": "↥"
+  },
+  "CZ_CARD_10C": {
+    "file": "assets/emojis/cz_card_10c.png",
+    "name": "cz_card_10c",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_10D": {
+    "file": "assets/emojis/cz_card_10d.png",
+    "name": "cz_card_10d",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_10H": {
+    "file": "assets/emojis/cz_card_10h.png",
+    "name": "cz_card_10h",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_10S": {
+    "file": "assets/emojis/cz_card_10s.png",
+    "name": "cz_card_10s",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_2C": {
+    "file": "assets/emojis/cz_card_2c.png",
+    "name": "cz_card_2c",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_2D": {
+    "file": "assets/emojis/cz_card_2d.png",
+    "name": "cz_card_2d",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_2H": {
+    "file": "assets/emojis/cz_card_2h.png",
+    "name": "cz_card_2h",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_2S": {
+    "file": "assets/emojis/cz_card_2s.png",
+    "name": "cz_card_2s",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_3C": {
+    "file": "assets/emojis/cz_card_3c.png",
+    "name": "cz_card_3c",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_3D": {
+    "file": "assets/emojis/cz_card_3d.png",
+    "name": "cz_card_3d",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_3H": {
+    "file": "assets/emojis/cz_card_3h.png",
+    "name": "cz_card_3h",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_3S": {
+    "file": "assets/emojis/cz_card_3s.png",
+    "name": "cz_card_3s",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_4C": {
+    "file": "assets/emojis/cz_card_4c.png",
+    "name": "cz_card_4c",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_4D": {
+    "file": "assets/emojis/cz_card_4d.png",
+    "name": "cz_card_4d",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_4H": {
+    "file": "assets/emojis/cz_card_4h.png",
+    "name": "cz_card_4h",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_4S": {
+    "file": "assets/emojis/cz_card_4s.png",
+    "name": "cz_card_4s",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_5C": {
+    "file": "assets/emojis/cz_card_5c.png",
+    "name": "cz_card_5c",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_5D": {
+    "file": "assets/emojis/cz_card_5d.png",
+    "name": "cz_card_5d",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_5H": {
+    "file": "assets/emojis/cz_card_5h.png",
+    "name": "cz_card_5h",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_5S": {
+    "file": "assets/emojis/cz_card_5s.png",
+    "name": "cz_card_5s",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_6C": {
+    "file": "assets/emojis/cz_card_6c.png",
+    "name": "cz_card_6c",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_6D": {
+    "file": "assets/emojis/cz_card_6d.png",
+    "name": "cz_card_6d",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_6H": {
+    "file": "assets/emojis/cz_card_6h.png",
+    "name": "cz_card_6h",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_6S": {
+    "file": "assets/emojis/cz_card_6s.png",
+    "name": "cz_card_6s",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_7C": {
+    "file": "assets/emojis/cz_card_7c.png",
+    "name": "cz_card_7c",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_7D": {
+    "file": "assets/emojis/cz_card_7d.png",
+    "name": "cz_card_7d",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_7H": {
+    "file": "assets/emojis/cz_card_7h.png",
+    "name": "cz_card_7h",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_7S": {
+    "file": "assets/emojis/cz_card_7s.png",
+    "name": "cz_card_7s",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_8C": {
+    "file": "assets/emojis/cz_card_8c.png",
+    "name": "cz_card_8c",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_8D": {
+    "file": "assets/emojis/cz_card_8d.png",
+    "name": "cz_card_8d",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_8H": {
+    "file": "assets/emojis/cz_card_8h.png",
+    "name": "cz_card_8h",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_8S": {
+    "file": "assets/emojis/cz_card_8s.png",
+    "name": "cz_card_8s",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_9C": {
+    "file": "assets/emojis/cz_card_9c.png",
+    "name": "cz_card_9c",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_9D": {
+    "file": "assets/emojis/cz_card_9d.png",
+    "name": "cz_card_9d",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_9H": {
+    "file": "assets/emojis/cz_card_9h.png",
+    "name": "cz_card_9h",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_9S": {
+    "file": "assets/emojis/cz_card_9s.png",
+    "name": "cz_card_9s",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_AC": {
+    "file": "assets/emojis/cz_card_ac.png",
+    "name": "cz_card_ac",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_AD": {
+    "file": "assets/emojis/cz_card_ad.png",
+    "name": "cz_card_ad",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_AH": {
+    "file": "assets/emojis/cz_card_ah.png",
+    "name": "cz_card_ah",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_AS": {
+    "file": "assets/emojis/cz_card_as.png",
+    "name": "cz_card_as",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_BACK": {
+    "file": "assets/emojis/cz_card_back.png",
+    "name": "cz_card_back",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_JC": {
+    "file": "assets/emojis/cz_card_jc.png",
+    "name": "cz_card_jc",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_JD": {
+    "file": "assets/emojis/cz_card_jd.png",
+    "name": "cz_card_jd",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_JH": {
+    "file": "assets/emojis/cz_card_jh.png",
+    "name": "cz_card_jh",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_JS": {
+    "file": "assets/emojis/cz_card_js.png",
+    "name": "cz_card_js",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_KC": {
+    "file": "assets/emojis/cz_card_kc.png",
+    "name": "cz_card_kc",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_KD": {
+    "file": "assets/emojis/cz_card_kd.png",
+    "name": "cz_card_kd",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_KH": {
+    "file": "assets/emojis/cz_card_kh.png",
+    "name": "cz_card_kh",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_KS": {
+    "file": "assets/emojis/cz_card_ks.png",
+    "name": "cz_card_ks",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_QC": {
+    "file": "assets/emojis/cz_card_qc.png",
+    "name": "cz_card_qc",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_QD": {
+    "file": "assets/emojis/cz_card_qd.png",
+    "name": "cz_card_qd",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_QH": {
+    "file": "assets/emojis/cz_card_qh.png",
+    "name": "cz_card_qh",
+    "fallback": "🂠"
+  },
+  "CZ_CARD_QS": {
+    "file": "assets/emojis/cz_card_qs.png",
+    "name": "cz_card_qs",
+    "fallback": "🂠"
+  },
+  "CZ_CAT_ECONOMY": {
+    "file": "assets/emojis/cz_cat_economy.png",
+    "name": "cz_cat_economy",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_FUN": {
+    "file": "assets/emojis/cz_cat_fun.png",
+    "name": "cz_cat_fun",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_GENERAL": {
+    "file": "assets/emojis/cz_cat_general.png",
+    "name": "cz_cat_general",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_INFORMATION": {
+    "file": "assets/emojis/cz_cat_information.png",
+    "name": "cz_cat_information",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_LASTFM": {
+    "file": "assets/emojis/cz_cat_lastfm.png",
+    "name": "cz_cat_lastfm",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_MANIPULATION": {
+    "file": "assets/emojis/cz_cat_manipulation.png",
+    "name": "cz_cat_manipulation",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_MODERATION": {
+    "file": "assets/emojis/cz_cat_moderation.png",
+    "name": "cz_cat_moderation",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_MUSIC": {
+    "file": "assets/emojis/cz_cat_music.png",
+    "name": "cz_cat_music",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_SECURITY": {
+    "file": "assets/emojis/cz_cat_security.png",
+    "name": "cz_cat_security",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_SERVER": {
+    "file": "assets/emojis/cz_cat_server.png",
+    "name": "cz_cat_server",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_SOCIALS": {
+    "file": "assets/emojis/cz_cat_socials.png",
+    "name": "cz_cat_socials",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_UTILITY": {
+    "file": "assets/emojis/cz_cat_utility.png",
+    "name": "cz_cat_utility",
+    "fallback": "▫️"
+  },
+  "CZ_CAT_VOICE": {
+    "file": "assets/emojis/cz_cat_voice.png",
+    "name": "cz_cat_voice",
+    "fallback": "▫️"
+  },
+  "CZ_CLAIM": {
+    "file": "assets/emojis/cz_claim.png",
+    "name": "cz_claim",
+    "fallback": "◇"
+  },
+  "CZ_CONFESS_DOWN": {
+    "file": "assets/emojis/cz_confess_down.png",
+    "name": "cz_confess_down",
+    "fallback": "▼"
+  },
+  "CZ_CONFESS_UP": {
+    "file": "assets/emojis/cz_confess_up.png",
+    "name": "cz_confess_up",
+    "fallback": "▲"
+  },
+  "CZ_COUNTER": {
+    "file": "assets/emojis/cz_counter.png",
+    "name": "cz_counter",
+    "fallback": "#"
+  },
+  "CZ_DELETE": {
+    "file": "assets/emojis/cz_delete.png",
+    "name": "cz_delete",
+    "fallback": "⌫"
+  },
+  "CZ_ECO_BANK": {
+    "file": "assets/emojis/cz_eco_bank.png",
+    "name": "cz_eco_bank",
+    "fallback": "▫️"
+  },
+  "CZ_ECO_COIN": {
+    "file": "assets/emojis/cz_eco_coin.png",
+    "name": "cz_eco_coin",
+    "fallback": "▫️"
+  },
+  "CZ_ECO_DOWN": {
+    "file": "assets/emojis/cz_eco_down.png",
+    "name": "cz_eco_down",
+    "fallback": "▫️"
+  },
+  "CZ_ECO_UP": {
+    "file": "assets/emojis/cz_eco_up.png",
+    "name": "cz_eco_up",
+    "fallback": "▫️"
+  },
+  "CZ_ECO_WALLET": {
+    "file": "assets/emojis/cz_eco_wallet.png",
+    "name": "cz_eco_wallet",
+    "fallback": "▫️"
+  },
+  "CZ_EDIT": {
+    "file": "assets/emojis/cz_edit.png",
+    "name": "cz_edit",
+    "fallback": "✎"
+  },
+  "CZ_ERROR": {
+    "file": "assets/emojis/cz_error.png",
+    "name": "cz_error",
+    "fallback": "✕"
+  },
+  "CZ_HELP_COMMANDS": {
+    "file": "assets/emojis/cz_help_commands.png",
+    "name": "cz_help_commands",
+    "fallback": "▫️"
+  },
+  "CZ_HELP_MODULES": {
+    "file": "assets/emojis/cz_help_modules.png",
+    "name": "cz_help_modules",
+    "fallback": "▫️"
+  },
+  "CZ_HELP_PREFIX": {
+    "file": "assets/emojis/cz_help_prefix.png",
+    "name": "cz_help_prefix",
+    "fallback": "▫️"
+  },
+  "CZ_HIDE": {
+    "file": "assets/emojis/cz_hide.png",
+    "name": "cz_hide",
+    "fallback": "○"
+  },
+  "CZ_HOME": {
+    "file": "assets/emojis/cz_home.png",
+    "name": "cz_home",
+    "fallback": "⌂"
+  },
+  "CZ_INFO": {
+    "file": "assets/emojis/cz_info.png",
+    "name": "cz_info",
+    "fallback": "ⓘ"
+  },
+  "CZ_LOADING": {
+    "file": "assets/emojis/cz_loading.gif",
+    "name": "cz_loading",
+    "fallback": "◌"
+  },
+  "CZ_LOCK": {
+    "file": "assets/emojis/cz_lock.png",
+    "name": "cz_lock",
+    "fallback": "▣"
+  },
+  "CZ_LOG": {
+    "file": "assets/emojis/cz_log.png",
+    "name": "cz_log",
+    "fallback": "▤"
+  },
+  "CZ_MUSIC_BAR_OFF": {
+    "file": "assets/emojis/cz_music_bar_off.png",
+    "name": "cz_music_bar_off",
+    "fallback": "▱"
+  },
+  "CZ_MUSIC_BAR_ON": {
+    "file": "assets/emojis/cz_music_bar_on.png",
+    "name": "cz_music_bar_on",
+    "fallback": "▰"
+  },
+  "CZ_MUSIC_LOOP": {
+    "file": "assets/emojis/cz_music_loop.png",
+    "name": "cz_music_loop",
+    "fallback": "↻"
+  },
+  "CZ_MUSIC_PAUSE": {
+    "file": "assets/emojis/cz_music_pause.png",
+    "name": "cz_music_pause",
+    "fallback": "Ⅱ"
+  },
+  "CZ_MUSIC_PLAY": {
+    "file": "assets/emojis/cz_music_play.png",
+    "name": "cz_music_play",
+    "fallback": "▶"
+  },
+  "CZ_MUSIC_PLAYING": {
+    "file": "assets/emojis/cz_music_playing.png",
+    "name": "cz_music_playing",
+    "fallback": "♪"
+  },
+  "CZ_MUSIC_PREVIOUS": {
+    "file": "assets/emojis/cz_music_previous.png",
+    "name": "cz_music_previous",
+    "fallback": "«"
+  },
+  "CZ_MUSIC_SHUFFLE": {
+    "file": "assets/emojis/cz_music_shuffle.png",
+    "name": "cz_music_shuffle",
+    "fallback": "⤨"
+  },
+  "CZ_MUSIC_SKIP": {
+    "file": "assets/emojis/cz_music_skip.png",
+    "name": "cz_music_skip",
+    "fallback": "»"
+  },
+  "CZ_MUSIC_VOLUME": {
+    "file": "assets/emojis/cz_music_volume.png",
+    "name": "cz_music_volume",
+    "fallback": "◖"
+  },
+  "CZ_PREMIUM": {
+    "file": "assets/emojis/cz_premium.png",
+    "name": "cz_premium",
+    "fallback": "◆"
+  },
+  "CZ_PREMIUM_BRANDING": {
+    "file": "assets/emojis/cz_premium_branding.png",
+    "name": "cz_premium_branding",
+    "fallback": "▫️"
+  },
+  "CZ_PREMIUM_SERVER": {
+    "file": "assets/emojis/cz_premium_server.png",
+    "name": "cz_premium_server",
+    "fallback": "▫️"
+  },
+  "CZ_PREMIUM_USER": {
+    "file": "assets/emojis/cz_premium_user.png",
+    "name": "cz_premium_user",
+    "fallback": "▫️"
+  },
+  "CZ_REMOVE": {
+    "file": "assets/emojis/cz_remove.png",
+    "name": "cz_remove",
+    "fallback": "−"
+  },
+  "CZ_SEARCH": {
+    "file": "assets/emojis/cz_search.png",
+    "name": "cz_search",
+    "fallback": "⌕"
+  },
+  "CZ_SETTINGS": {
+    "file": "assets/emojis/cz_settings.png",
+    "name": "cz_settings",
+    "fallback": "⚙"
+  },
+  "CZ_STATS_ACTIVITY": {
+    "file": "assets/emojis/cz_stats_activity.png",
+    "name": "cz_stats_activity",
+    "fallback": "▫️"
+  },
+  "CZ_STATS_MEMBERSHIP": {
+    "file": "assets/emojis/cz_stats_membership.png",
+    "name": "cz_stats_membership",
+    "fallback": "▫️"
+  },
+  "CZ_STATS_MESSAGES": {
+    "file": "assets/emojis/cz_stats_messages.png",
+    "name": "cz_stats_messages",
+    "fallback": "▫️"
+  },
+  "CZ_STATS_OVERVIEW": {
+    "file": "assets/emojis/cz_stats_overview.png",
+    "name": "cz_stats_overview",
+    "fallback": "▫️"
+  },
+  "CZ_SUCCESS": {
+    "file": "assets/emojis/cz_success.png",
+    "name": "cz_success",
+    "fallback": "✓"
+  },
+  "CZ_TIMER": {
+    "file": "assets/emojis/cz_timer.png",
+    "name": "cz_timer",
+    "fallback": "◷"
+  },
+  "CZ_UNHIDE": {
+    "file": "assets/emojis/cz_unhide.png",
+    "name": "cz_unhide",
+    "fallback": "◉"
+  },
+  "CZ_UNLOCK": {
+    "file": "assets/emojis/cz_unlock.png",
+    "name": "cz_unlock",
+    "fallback": "▢"
+  },
+  "CZ_VERIFIED": {
+    "file": "assets/emojis/cz_verified.png",
+    "name": "cz_verified",
+    "fallback": "☑"
+  },
+  "CZ_WARNING": {
+    "file": "assets/emojis/cz_warning.png",
+    "name": "cz_warning",
+    "fallback": "⚠"
+  },
+  "_comment_clone_pack": "Icons imported from the Clone-project emoji pack into assets/emojis with the cz_ prefix. Generated by scripts/import_clone_emoji_pack.py."
 }

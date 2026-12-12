@@ -16,6 +16,13 @@ from discord import app_commands, ui
 from discord.ext import commands
 
 from utils import emojis as E
+from utils.modcard import (
+    attachment_proofs,
+    mod_notice,
+    mod_result_container,
+    proof_urls,
+    protected_target,
+)
 
 DB_PATH = Path("db") / "warnings.db"
 ACCENT = discord.Colour(0x000000)
@@ -62,13 +69,25 @@ class Warnings(commands.Cog):
 
     # ---------------------------------------------------------------- warn
     @commands.hybrid_command(name="warn", description="Warn a member")
-    @app_commands.describe(member="Member to warn", reason="Why they are being warned")
+    @app_commands.guild_only()
+    @app_commands.describe(member="Member to warn", reason="Why they are being warned",
+                           proof="Proof image (optional)")
     @app_commands.default_permissions(moderate_members=True)
     @commands.has_permissions(moderate_members=True)
     @commands.guild_only()
-    async def warn(self, ctx: commands.Context, member: discord.Member, *, reason: str = "No reason provided"):
+    async def warn(self, ctx: commands.Context, member: discord.Member, proof: discord.Attachment = None,
+                   *, reason: str = "No reason provided"):
+        if not ctx.author.guild_permissions.moderate_members:
+            return await ctx.send(**mod_notice("Permission Denied", "You need the **Moderate Members** permission."),
+                                  ephemeral=True)
         if member.bot or member == ctx.author:
             return await ctx.send(view=_msg(f"{E.DENIED} You can't warn that user."), ephemeral=True)
+        blocked = protected_target(
+            guild=ctx.guild, bot_user=self.bot.user,
+            invoker=ctx.author, target_id=member.id, verb="warn",
+        )
+        if blocked:
+            return await ctx.send(**blocked)
         if ctx.author != ctx.guild.owner and member.top_role >= ctx.author.top_role:
             return await ctx.send(view=_msg(f"{E.DENIED} That member's role is equal to or higher than yours."),
                                   ephemeral=True)
@@ -84,12 +103,24 @@ class Warnings(commands.Cog):
                                         f"**Reason:** {reason}\n-# Total warnings: {total}"))
             dm = ""
         except discord.HTTPException:
-            dm = "\n-# Couldn't DM the user."
+            dm = "Couldn't DM the user."
 
         punished = await self._auto_punish(ctx.guild, member, total)
-        extra = f"\n{E.INFO} Automatic action: **{punished}**" if punished else ""
-        await ctx.send(view=_msg(f"{E.SUCCESS} Warned {member.mention} (**{total}** total)\n"
-                                 f"**Reason:** {reason}{extra}{dm}"), allowed_mentions=NO_PINGS)
+        notes = [f"Total warnings: {total}"]
+        if punished:
+            notes.append(f"Automatic action: {punished}")
+        if dm:
+            notes.append(dm)
+        await ctx.send(
+            **mod_result_container(
+                verb      = "warned",
+                target    = member,
+                moderator = ctx.author,
+                reason    = reason,
+                proofs    = proof_urls(ctx) or attachment_proofs(proof),
+                note      = " · ".join(notes),
+            )
+        )
 
     async def _auto_punish(self, guild: discord.Guild, member: discord.Member, total: int) -> Optional[str]:
         cur = await self.db.execute("SELECT action, minutes FROM punish WHERE guild_id=? AND count=?",
