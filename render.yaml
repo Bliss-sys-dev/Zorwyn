@@ -19,12 +19,14 @@ services:
         value: "https://discord.com/oauth2/authorize?client_id=1579597705838207282&permissions=8&integration_type=0&scope=bot+applications.commands"
       - key: BOT_STATUS_TYPE
         value: streaming
-      - key: LAVALINK_HOST
-        value: lavalink.jirayu.net
-      - key: LAVALINK_PORT
-        value: "443"
+      - key: LAVALINK_URL
+        value: sg-sgp02.altare.global:25168
       - key: LAVALINK_SECURE
-        value: "true"
+        value: "false"
+      - key: LAVALINK_NAME
+        value: Altare SG
+      - key: LAVALINK_SOURCE
+        value: ytsearch
       # Secrets: set these in the Render dashboard (Environment tab).
       - key: DISCORD_TOKEN
         sync: false

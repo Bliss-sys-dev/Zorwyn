@@ -22,7 +22,7 @@ from aiohttp import web
 from discord.ext import commands
 
 import utils.config  # noqa: F401  (loads .env)
-from cogs.music import DEFAULT_SOURCE, MAX_PLAYLIST, ZorwynPlayer, lavalink_online
+from cogs.music import DEFAULT_SOURCE, LAVALINK_URI, MAX_PLAYLIST, ZorwynPlayer, lavalink_online
 
 PORT = int(os.getenv("PORT") or os.getenv("ACTIVITY_PORT", "15658") or 15658)
 CLIENT_SECRET = (os.getenv("DISCORD_CLIENT_SECRET") or os.getenv("CLIENT_SECRET") or "").strip()
@@ -550,6 +550,8 @@ class MusicActivity(commands.Cog):
             "support": getattr(bot, "SUPPORT_SERVER", ""),
             "commit": (os.getenv("RENDER_GIT_COMMIT") or "")[:7] or "local",
             "branch": os.getenv("RENDER_GIT_BRANCH") or "local",
+            "lavalink": LAVALINK_URI,
+            "lavalink_online": lavalink_online(),
         }, headers={"Cache-Control": "no-store"})
 
     async def config(self, request):

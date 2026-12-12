@@ -11,9 +11,12 @@ your node has it, otherwise from LRCLIB (free, timestamped, no API key).
 
 .env:
   LAVALINK_URI=http://127.0.0.1:2333     node address (http:// or https://)
+  LAVALINK_URL=host:port                 alternative to LAVALINK_URI, as node panels show it
+  LAVALINK_NAME=Altare SG                optional label used for the node identifier
   LAVALINK_PASSWORD=youshallnotpass      node password
   LAVALINK_NODES=                        optional, several nodes: "uri|password,uri|password"
   MUSIC_DEFAULT_SOURCE=ytsearch          ytsearch | ytmsearch | scsearch | spsearch ... (plain-text searches)
+                                         LAVALINK_SOURCE also works
   MUSIC_DEFAULT_VOLUME=100               start volume (0-100)
   MUSIC_MAX_PLAYLIST=50                  max tracks taken from one playlist link
   MUSIC_IDLE_SECONDS=180                 leave the voice channel after this long with nothing playing
@@ -49,7 +52,11 @@ from utils.custom_emoji import emojify
 MAX_PLAYLIST = int(os.getenv("MUSIC_MAX_PLAYLIST", "50") or 50)
 IDLE_SECONDS = int(os.getenv("MUSIC_IDLE_SECONDS", "180") or 180)
 DEFAULT_VOLUME = max(0, min(100, int(os.getenv("MUSIC_DEFAULT_VOLUME", "100") or 100)))
-DEFAULT_SOURCE = os.getenv("MUSIC_DEFAULT_SOURCE", "ytsearch").strip() or "ytsearch"
+DEFAULT_SOURCE = (
+    os.getenv("MUSIC_DEFAULT_SOURCE", "").strip()
+    or os.getenv("LAVALINK_SOURCE", "").strip()
+    or "ytsearch"
+)
 def _norm_uri(raw: str) -> str:
     raw = raw.strip().strip("\"'").rstrip("/")
     return raw if raw.startswith(("http://", "https://")) else "http://" + raw
@@ -57,15 +64,21 @@ def _norm_uri(raw: str) -> str:
 
 def _env_uri() -> str:
     host = os.getenv("LAVALINK_HOST", "").strip()
+    secure = os.getenv("LAVALINK_SECURE", "false").strip().lower() in ("1", "true", "yes")
     if host:   # host/port/secure style, as public node lists show them
-        secure = os.getenv("LAVALINK_SECURE", "false").strip().lower() in ("1", "true", "yes")
         port = os.getenv("LAVALINK_PORT", "").strip()
         return f"{'https' if secure else 'http'}://{host}" + (f":{port}" if port else "")
+    url = os.getenv("LAVALINK_URL", "").strip()   # most node panels print "host:port"
+    if url:
+        if url.startswith(("http://", "https://")):
+            return url.rstrip("/")
+        return f"{'https' if secure else 'http'}://{url.rstrip('/')}"
     return _norm_uri(os.getenv("LAVALINK_URI", "http://127.0.0.1:2333"))
 
 
 LAVALINK_URI = _env_uri()
 LAVALINK_PASSWORD = os.getenv("LAVALINK_PASSWORD", "youshallnotpass").strip().strip("\"'")
+NODE_NAME = re.sub(r"[^A-Za-z0-9_-]+", "-", os.getenv("LAVALINK_NAME", "").strip()).strip("-") or "vision"
 LYRICS_SOURCE = lyr.SOURCE_MODE
 LYRICS_OFFSET_MS = int(os.getenv("LYRICS_OFFSET_MS", "300") or 300)
 DB_PATH = Path("db") / "music.db"
@@ -504,7 +517,7 @@ class Music(commands.Cog):
                         _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
             print(f"[music] Connecting to Lavalink at {', '.join(u for u, _ in _node_list())} (attempt {attempt})")
             # Reuse the cog's session so a node never owns a session we can't close.
-            nodes = [wavelink.Node(identifier=f"vision-{attempt}-{i}", uri=uri, password=pw,
+            nodes = [wavelink.Node(identifier=f"{NODE_NAME}-{attempt}-{i}", uri=uri, password=pw,
                                    inactive_player_timeout=IDLE_SECONDS, session=self.session)
                      for i, (uri, pw) in enumerate(_node_list())]
             try:
