@@ -453,15 +453,30 @@ class Music(commands.Cog):
 
     async def cog_unload(self):
         self._closing = True
-        if self._connect_task:
+        if self._connect_task and not self._connect_task.done():
             self._connect_task.cancel()
+            try:
+                await self._connect_task
+            except (asyncio.CancelledError, Exception):
+                pass
         for guild in list(self.bot.guilds):
             if isinstance(guild.voice_client, ZorwynPlayer):
                 await self.destroy(guild)
+        # wavelink's Pool.close() calls Node.close(), which does NOT close the
+        # node's aiohttp session. Capture the nodes first and close any session
+        # that isn't the one this cog owns.
+        nodes = list(wavelink.Pool.nodes.values())
         try:
             await wavelink.Pool.close()
         except Exception:
             _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
+        for node in nodes:
+            sess = getattr(node, "_session", None)
+            if sess is not None and not sess.closed and sess is not self.session:
+                try:
+                    await sess.close()
+                except Exception:
+                    _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
         if self.session:
             await self.session.close()
         if self.db:
@@ -480,9 +495,17 @@ class Music(commands.Cog):
                     await old.close(eject=True)
                 except Exception:
                     _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
+                # Node.close() leaves the node's own aiohttp session open.
+                sess = getattr(old, "_session", None)
+                if sess is not None and not sess.closed and sess is not self.session:
+                    try:
+                        await sess.close()
+                    except Exception:
+                        _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
             print(f"[music] Connecting to Lavalink at {', '.join(u for u, _ in _node_list())} (attempt {attempt})")
+            # Reuse the cog's session so a node never owns a session we can't close.
             nodes = [wavelink.Node(identifier=f"vision-{attempt}-{i}", uri=uri, password=pw,
-                                   inactive_player_timeout=IDLE_SECONDS)
+                                   inactive_player_timeout=IDLE_SECONDS, session=self.session)
                      for i, (uri, pw) in enumerate(_node_list())]
             try:
                 await wavelink.Pool.connect(nodes=nodes, client=self.bot, cache_capacity=None)
