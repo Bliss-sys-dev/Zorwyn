@@ -18,13 +18,39 @@ from discord.ext import commands, tasks
 
 from utils import emojis as E
 from utils.category_help import CategoryHelpView, get_category
-from utils.modcard import mod_result_container, proof_urls
-from utils.ui import (
-    action_container,
-    confirmation_prompt,
-    denied_container,
-    info_container,
-)
+from utils.modcard import card, mod_notice, mod_result_container, notice, proof_urls
+from utils.ui import confirmation_prompt
+
+
+# Clone parity: role replies are the same primitives the Clone bot uses
+# (ui.card / ui.notice). These adapters keep the existing call sites but render
+# the Clone layout instead of the legacy Zorwyn containers.
+def action_container(title, lines, thumbnail_url=None):
+    return card(title=title, lines=lines, thumbnail=thumbnail_url)
+
+
+def info_container(title, body, thumbnail_url=None):
+    return card(title=title, lines=body, thumbnail=thumbnail_url)
+
+
+def denied_container(reason):
+    return notice("error", reason)
+
+
+def _role_usage(prefix: str) -> dict:
+    """Clone's ``role`` usage card."""
+    p = prefix or "&"
+    lines = [
+        f"`{p}role <@user> <role1, role2>` · `{p}role assign <@user> <role1, role2>` · `{p}role remove <@user> <role1, role2>`",
+        f"`{p}role create <name1, name2>` · `{p}role delete <roles | all>` · `{p}role edit <@role>`",
+        f"`{p}role info <@role>` · `{p}role icon <@role>` · `{p}role history <@user> [page]`",
+        f"`{p}role limit <@role> [max|0]` · `{p}role lock <@role>`",
+        f"`{p}role autorole add <@role> <add|remove> <everyone|humans|bots> [delay] [remove_on_change]`",
+        f"`{p}role autorole list` · `remove <@role>` · `reset`",
+        f"`{p}role mass <all|humans|bots> <@role> <add|remove>` · `{p}role mass cancel`",
+        f"`{p}role temp assign <@user> <@role> <duration> [reason]` · `{p}role temp extend <@user> <@role> <duration>`",
+    ]
+    return card(title="Role Management", lines=lines)
 
 DB_DIR = Path("db")
 DB_PATH = DB_DIR / "roles.db"
@@ -460,8 +486,8 @@ class Role(commands.Cog):
                       title: str = "Roles Assigned!"):
         roles, bad = await self._resolve_roles(ctx, raw)
         if not roles:
-            return await ctx.send(**denied_container(
-                "Mention at least one role (separate several with commas)."))
+            return await ctx.send(**mod_notice(
+                "Role Not Found", "Please provide a valid role mention, ID, or name."))
         added: list[discord.Role] = []
         skipped = [f"`{b}` not found" for b in bad]
         for role in roles:
@@ -491,14 +517,17 @@ class Role(commands.Cog):
                 note      = " • ".join(skipped[:5]) if skipped else None,
             ))
         else:
-            await ctx.send(**action_container("No Roles Changed", lines or ["Nothing changed."]))
+            await ctx.send(**mod_notice(
+                "Role Not Assigned",
+                "\n".join(skipped[:10]) or "Nothing changed.",
+            ))
 
     async def _remove_roles(self, ctx, member: discord.Member, raw: str,
                             title: str = "Roles Removed!"):
         roles, bad = await self._resolve_roles(ctx, raw)
         if not roles:
-            return await ctx.send(**denied_container(
-                "Mention at least one role (separate several with commas)."))
+            return await ctx.send(**mod_notice(
+                "Role Not Found", "Please provide a valid role mention, ID, or name."))
         removed: list[discord.Role] = []
         skipped = [f"`{b}` not found" for b in bad]
         for role in roles:
@@ -530,7 +559,10 @@ class Role(commands.Cog):
                 note      = " • ".join(skipped[:5]) if skipped else None,
             ))
         else:
-            await ctx.send(**action_container("No Roles Changed", lines or ["Nothing changed."]))
+            await ctx.send(**mod_notice(
+                "Role Not Removed",
+                "\n".join(skipped[:10]) or "Nothing changed.",
+            ))
 
     # ── group / bare command ─────────────────────────────────
     @commands.group(name="role", aliases=["r"], invoke_without_command=True)
@@ -548,8 +580,7 @@ class Role(commands.Cog):
             return await ctx.send(view=view)
         raw = " ".join(roles).strip()
         if not raw:
-            from utils.cmd_help import cmd_usage_view
-            return await ctx.send(view=cmd_usage_view(ctx.prefix, "role"))
+            return await ctx.send(**_role_usage(ctx.prefix))
         if not await self._can_manage(ctx):
             return
         await self._assign(ctx, member, raw, "Role Assigned!")
@@ -557,22 +588,28 @@ class Role(commands.Cog):
     @role.command(name="assign", aliases=["give"])
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_permissions(manage_roles=True)
-    async def role_assign(self, ctx, member: discord.Member, *, roles: str):
+    async def role_assign(self, ctx, member: discord.Member = None, *, roles: str = None):
         """Add one or more roles to a member."""
+        if member is None or not (roles or "").strip():
+            return await ctx.send(**_role_usage(ctx.prefix))
         await self._assign(ctx, member, roles, "Roles Assigned!")
 
     @role.command(name="add")
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_permissions(manage_roles=True)
-    async def role_add(self, ctx, member: discord.Member, *, roles: str):
+    async def role_add(self, ctx, member: discord.Member = None, *, roles: str = None):
         """Add roles (alias of assign)."""
+        if member is None or not (roles or "").strip():
+            return await ctx.send(**_role_usage(ctx.prefix))
         await self._assign(ctx, member, roles, "Roles Added!")
 
     @role.command(name="remove", aliases=["rm"])
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_permissions(manage_roles=True)
-    async def role_remove(self, ctx, member: discord.Member, *, roles: str):
+    async def role_remove(self, ctx, member: discord.Member = None, *, roles: str = None):
         """Remove one or more roles from a member."""
+        if member is None or not (roles or "").strip():
+            return await ctx.send(**_role_usage(ctx.prefix))
         await self._remove_roles(ctx, member, roles, "Roles Removed!")
 
     @role.command(name="create")
