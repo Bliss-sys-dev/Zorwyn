@@ -119,6 +119,7 @@ class Warnings(commands.Cog):
                 reason    = reason,
                 proofs    = proof_urls(ctx) or attachment_proofs(proof),
                 note      = " · ".join(notes),
+                kind      = "warning",
             )
         )
 

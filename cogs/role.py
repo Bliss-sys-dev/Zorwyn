@@ -18,9 +18,9 @@ from discord.ext import commands, tasks
 
 from utils import emojis as E
 from utils.category_help import CategoryHelpView, get_category
+from utils.modcard import mod_result_container, proof_urls
 from utils.ui import (
     action_container,
-    action_result,
     confirmation_prompt,
     denied_container,
     info_container,
@@ -483,12 +483,13 @@ class Role(commands.Cog):
             await _history_add(ctx.guild.id, member.id, ctx.author.id, "add", role)
         lines = [f"-# {s}" for s in skipped[:10]]
         if added:
-            await ctx.send(**action_result(
-                member.mention,
-                _role_text(added),
-                "role_add",
-                accent = _role_colour(added[0]) if len(added) == 1 else None,
-                note   = " • ".join(skipped[:5]) if skipped else None,
+            await ctx.send(**mod_result_container(
+                verb      = f"given {_role_text(added)}",
+                target    = member,
+                moderator = ctx.author,
+                proofs    = proof_urls(ctx),
+                note      = " • ".join(skipped[:5]) if skipped else None,
+                kind      = "success",
             ))
         else:
             await ctx.send(**action_container("No Roles Changed", lines or ["Nothing changed."]))
@@ -522,12 +523,13 @@ class Role(commands.Cog):
             await _history_add(ctx.guild.id, member.id, ctx.author.id, "remove", role)
         lines = [f"-# {s}" for s in skipped[:10]]
         if removed:
-            await ctx.send(**action_result(
-                member.mention,
-                _role_text(removed),
-                "role_rem",
-                accent = _role_colour(removed[0]) if len(removed) == 1 else None,
-                note   = " • ".join(skipped[:5]) if skipped else None,
+            await ctx.send(**mod_result_container(
+                verb      = f"stripped of {_role_text(removed)}",
+                target    = member,
+                moderator = ctx.author,
+                proofs    = proof_urls(ctx),
+                note      = " • ".join(skipped[:5]) if skipped else None,
+                kind      = "success",
             ))
         else:
             await ctx.send(**action_container("No Roles Changed", lines or ["Nothing changed."]))

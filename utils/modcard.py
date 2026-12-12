@@ -27,8 +27,43 @@ import re
 import discord
 from discord import ui
 
+try:  # Emoji values resolve at call time, so a later upload is picked up.
+    from vision.emojis import E as _EMOJI
+except Exception:  # pragma: no cover - keeps the module importable standalone
+    class _EmojiFallback:
+        def __getattr__(self, _key):
+            return ""
+    _EMOJI = _EmojiFallback()
+
 ACCENT = discord.Colour(0x2B2D31)
 MAX_PROOFS = 3
+
+# Clone's ui.js event colours: success / warning / error stripes.
+KIND_COLOUR = {
+    "success": discord.Colour(0xBAFFE5),
+    "warning": discord.Colour(0xFFDAA1),
+    "error":   discord.Colour(0xFFA7A7),
+    "info":    ACCENT,
+}
+KIND_ICON_KEY = {
+    "success": "CZ_SUCCESS",
+    "warning": "CZ_WARNING",
+    "error":   "CZ_ERROR",
+    "info":    "CZ_INFO",
+    "lock":    "CZ_LOCK",
+    "unlock":  "CZ_UNLOCK",
+    "timer":   "CZ_TIMER",
+}
+
+
+def _icon(kind: str | None) -> str:
+    key = KIND_ICON_KEY.get(kind or "")
+    return getattr(_EMOJI, key, "") if key else ""
+
+
+def _accent(kind: str | None) -> discord.Colour:
+    return KIND_COLOUR.get(kind or "", ACCENT)
+
 
 _IMAGE_EXT = re.compile(r"\.(png|jpe?g|gif|webp)(\?|$)", re.IGNORECASE)
 
@@ -79,10 +114,16 @@ def proof_urls(ctx) -> list[str]:
     return attachment_proofs(*attachments)
 
 
-def mod_notice(title: str, body: str) -> dict:
-    """Compact notice card, used for errors and refusals."""
-    container = ui.Container(accent_color=ACCENT)
-    container.add_item(ui.TextDisplay(content=f"**{title}**"))
+def mod_notice(title: str, body: str, *, kind: str = "error", icon: str | None = None) -> dict:
+    """Compact notice card (Clone ``modReply``/``ui.notice``): title, divider, body.
+
+    ``kind`` picks the stripe colour and the custom emoji shown before the title
+    (success / warning / error / info). Pass ``icon=""`` to hide the emoji.
+    """
+    glyph = _icon(kind) if icon is None else icon
+    head = f"{glyph} **{title}**" if glyph else f"**{title}**"
+    container = ui.Container(accent_color=_accent(kind))
+    container.add_item(ui.TextDisplay(content=head))
     container.add_item(ui.Separator(spacing=discord.SeparatorSpacing.small, visible=True))
     container.add_item(ui.TextDisplay(content=body))
     return {"view": _layout(container), "allowed_mentions": NO_MENTIONS}
@@ -97,15 +138,16 @@ def action_card(
     icon: str | None = None,
     note: str = None,
     accent: discord.Colour | None = None,
+    kind: str = "info",
 ) -> dict:
     """Clone's titled ``ui.card`` layout for channel actions (lock, unlock, …).
 
-    ``### title`` · the result line · optional reason · ``-# by moderator``.
+    ``### <icon>  title`` · the result line · optional reason · ``-# by moderator``.
     """
-    container = ui.Container(accent_color=accent or ACCENT)
-    container.add_item(ui.TextDisplay(
-        content=f"### {icon}  {title}" if icon else f"### {title}"
-    ))
+    glyph = _icon(kind) if icon is None else icon
+    heading = f"### {glyph}  {title}" if glyph else f"### {title}"
+    container = ui.Container(accent_color=accent or _accent(kind))
+    container.add_item(ui.TextDisplay(content=heading))
     body = line
     if reason:
         body += f"\n**Reason:**\n> {str(reason).replace(chr(10), chr(10) + '> ')}"
@@ -126,8 +168,19 @@ def mod_result_container(
     duration: str = None,
     proofs: list[str] | None = None,
     note: str = None,
+    kind: str = "success",
+    icon: str | None = None,
 ) -> dict:
-    """The moderation result card: ``<@target> has been <verb>.`` plus the details."""
+    """The moderation result card: ``<@target> has been <verb>.`` plus the details.
+
+    ``kind`` adds the matching custom emoji before the header and is used for
+    nothing else (Clone keeps this card on the neutral grey accent).
+    """
+    glyph = _icon(kind) if icon is None else icon
+    header = f"{target.mention} has been {verb}."
+    if glyph:
+        header = f"{glyph} {header}"
+
     reason_text = str(reason or "No reason provided").replace("\n", "\n> ")
     lines = [
         f"**{moderator.name}**",
@@ -151,7 +204,7 @@ def mod_result_container(
         container.add_item(ui.TextDisplay(content=f"-# {note}"))
 
     view = _layout(
-        ui.TextDisplay(content=f"{target.mention} has been {verb}."),
+        ui.TextDisplay(content=header),
         container,
     )
     return {"view": view, "allowed_mentions": NO_MENTIONS}

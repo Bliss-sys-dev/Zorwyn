@@ -179,6 +179,7 @@ class Moderation(commands.Cog):
                 reason     = reason,
                 proofs     = proofs,
                 note       = None if dm_done else "Couldn't DM the user.",
+                kind       = "warning",
             )
         )
 
@@ -238,6 +239,7 @@ class Moderation(commands.Cog):
                 duration   = "Permanent",
                 proofs     = proofs,
                 note       = None if dm_done else "Couldn't DM the user.",
+                kind       = "warning",
             )
         )
 
@@ -349,6 +351,7 @@ class Moderation(commands.Cog):
                     if dm_done else
                     "Messages from the last 7 days were deleted · Couldn't DM the user."
                 ),
+                kind       = "warning",
             )
         )
 
@@ -374,6 +377,7 @@ class Moderation(commands.Cog):
                 reason     = reason,
                 duration   = "Permanent (fake)",
                 proofs     = proof_urls(ctx),
+                kind       = "warning",
             )
         )
 
@@ -483,6 +487,7 @@ class Moderation(commands.Cog):
                 duration   = human_duration(seconds),
                 proofs     = proofs,
                 note       = None if dm_done else "Couldn't DM the user.",
+                kind       = "timer",
             )
         )
 
@@ -631,6 +636,7 @@ class Moderation(commands.Cog):
                 duration   = human_duration(seconds),
                 proofs     = proofs,
                 note       = "They will be unbanned automatically when the duration ends.",
+                kind       = "warning",
             )
         )
 
@@ -708,6 +714,7 @@ class Moderation(commands.Cog):
                 f"**Duration:** {human_duration(seconds)}\n"
                 f"**Added by:** {ctx.author}\n"
                 f"**Reason:** {reason or 'No reason provided'}",
+                kind       = "success",
             )
         )
 
@@ -765,6 +772,7 @@ class Moderation(commands.Cog):
                 f"**User:** {member}\n"
                 f"**Role:** {role.name}\n"
                 f"**Given by:** {ctx.author}",
+                kind       = "success",
             )
         )
 
@@ -822,6 +830,7 @@ class Moderation(commands.Cog):
                 f"**User:** {member}\n"
                 f"**Role:** {role.name}\n"
                 f"**Removed by:** {ctx.author}",
+                kind       = "success",
             )
         )
 
@@ -899,7 +908,8 @@ class Moderation(commands.Cog):
                 line      = f"{ch.mention} locked",
                 moderator = ctx.author,
                 reason    = reason,
-                icon      = E.WARNING,
+                icon      = E.CZ_LOCK,
+                kind      = "warning",
             )
         )
 
@@ -944,7 +954,8 @@ class Moderation(commands.Cog):
                 line      = f"{ch.mention} unlocked",
                 moderator = ctx.author,
                 reason    = reason,
-                icon      = E.SUCCESS,
+                icon      = E.CZ_UNLOCK,
+                kind      = "success",
             )
         )
 
