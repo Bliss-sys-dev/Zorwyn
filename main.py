@@ -8,6 +8,7 @@ import asyncio
 import json
 import logging
 import os
+import platform
 import sys
 import time
 from pathlib import Path
@@ -238,6 +239,11 @@ class ZorwynBot(commands.Bot):
     async def setup_hook(self):
         for d in ("data", "db"):
             Path(d).mkdir(exist_ok=True)
+
+        _commit = (os.getenv("RENDER_GIT_COMMIT") or "").strip()[:7] or "local"
+        _branch = (os.getenv("RENDER_GIT_BRANCH") or "").strip() or "local"
+        log.info("Zorwyn build %s on %s (python %s, discord.py %s)",
+                 _commit, _branch, platform.python_version(), discord.__version__)
 
         self.tree.on_error = self.on_app_command_error
 

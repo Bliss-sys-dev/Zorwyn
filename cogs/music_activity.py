@@ -548,6 +548,8 @@ class MusicActivity(commands.Cog):
             "prefix": getattr(bot, "DEFAULT_PREFIX", "&"),
             "shards": bot.shard_count or 1,
             "support": getattr(bot, "SUPPORT_SERVER", ""),
+            "commit": (os.getenv("RENDER_GIT_COMMIT") or "")[:7] or "local",
+            "branch": os.getenv("RENDER_GIT_BRANCH") or "local",
         }, headers={"Cache-Control": "no-store"})
 
     async def config(self, request):

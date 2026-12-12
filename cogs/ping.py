@@ -1,7 +1,19 @@
-from discord.ext import commands
+import os
+import platform
 import time
+
+import discord
+from discord.ext import commands
+
 from utils.ui import ping_container, info_container
 from utils import emojis as E
+
+
+def build_info() -> tuple[str, str]:
+    """Commit Render built this process from, and the branch (best effort)."""
+    commit = (os.getenv("RENDER_GIT_COMMIT") or "").strip()
+    branch = (os.getenv("RENDER_GIT_BRANCH") or "").strip()
+    return (commit[:7] or "local", branch or "local")
 
 
 class Ping(commands.Cog):
@@ -35,6 +47,23 @@ class Ping(commands.Cog):
             f"Latency: `{ws_ms}ms`",
         )
         await ctx.send(**kwargs)
+
+    @commands.command(name="build", aliases=["version", "ver"])
+    async def build(self, ctx):
+        """Shows which commit this bot process is actually running."""
+        commit, branch = build_info()
+        started = int(getattr(self.bot, "start_time", time.time()))
+        uptime = max(0, int(time.time() - started))
+        hours, rest = divmod(uptime, 3600)
+        minutes = rest // 60
+        body = (
+            f"__**Commit**__   : `{commit}`\n"
+            f"__**Branch**__   : `{branch}`\n"
+            f"__**Uptime**__   : `{hours}h {minutes}m`\n"
+            f"__**Python**__   : `{platform.python_version()}`\n"
+            f"__**discord.py**__ : `{discord.__version__}`"
+        )
+        await ctx.send(**info_container("Build", body))
 
 
 async def setup(bot):
