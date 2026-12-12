@@ -14,6 +14,7 @@ from utils.modcard import (
     attachment_proofs,
     mod_notice,
     mod_result_container,
+    notice,
     proof_urls,
     protected_target,
 )
@@ -140,13 +141,13 @@ class Moderation(commands.Cog):
     ):
 
         if member is None:
-            return await ctx.send(view=cmd_usage_view(ctx.prefix, "kick"))
+            return await ctx.send(**mod_notice("User Not Found", "Please mention a user to kick."))
 
         if member == ctx.author:
-            return await ctx.send(**denied_container("You cannot kick yourself!"))
+            return await ctx.send(**mod_notice("Cannot Kick User", "You cannot kick yourself."))
 
         if member == ctx.guild.me:
-            return await ctx.send(**denied_container("I cannot kick myself!"))
+            return await ctx.send(**mod_notice("Cannot Kick User", "I cannot kick myself."))
 
         blocked = protected_target(
             guild=ctx.guild, bot_user=self.bot.user,
@@ -157,7 +158,7 @@ class Moderation(commands.Cog):
 
         ok, err = hierarchy_check(ctx, member)
         if not ok:
-            return await ctx.send(**denied_container(err))
+            return await ctx.send(**mod_notice("Cannot Kick User", err))
 
         proofs = proof_urls(ctx)
         dm_done = await try_dm(
@@ -179,7 +180,6 @@ class Moderation(commands.Cog):
                 reason     = reason or "No reason provided",
                 proofs     = proofs,
                 note       = None if dm_done else "Couldn't DM the user.",
-                kind       = "warning",
             )
         )
 
@@ -196,13 +196,13 @@ class Moderation(commands.Cog):
     ):
 
         if member is None:
-            return await ctx.send(view=cmd_usage_view(ctx.prefix, "ban"))
+            return await ctx.send(**mod_notice("User Not Found", "Please mention a user to ban."))
 
         if member == ctx.author:
-            return await ctx.send(**denied_container("You cannot ban yourself!"))
+            return await ctx.send(**mod_notice("Cannot Ban User", "You cannot ban yourself."))
 
         if member == ctx.guild.me:
-            return await ctx.send(**denied_container("I cannot ban myself!"))
+            return await ctx.send(**mod_notice("Cannot Ban User", "I cannot ban myself."))
 
         blocked = protected_target(
             guild=ctx.guild, bot_user=self.bot.user,
@@ -213,7 +213,7 @@ class Moderation(commands.Cog):
 
         ok, err = hierarchy_check(ctx, member)
         if not ok:
-            return await ctx.send(**denied_container(err))
+            return await ctx.send(**mod_notice("Cannot Ban User", err))
 
         proofs = proof_urls(ctx)
         dm_done = await try_dm(
@@ -239,7 +239,6 @@ class Moderation(commands.Cog):
                 duration   = "Permanent",
                 proofs     = proofs,
                 note       = None if dm_done else "Couldn't DM the user.",
-                kind       = "warning",
             )
         )
 
@@ -256,14 +255,14 @@ class Moderation(commands.Cog):
     ):
 
         if user_id is None:
-            return await ctx.send(view=cmd_usage_view(ctx.prefix, "unban"))
+            return await ctx.send(**mod_notice("User Not Found", "Please provide the ID of a banned user."))
 
         try:
             entry = await ctx.guild.fetch_ban(discord.Object(id=user_id))
         except discord.NotFound:
-            return await ctx.send(**denied_container("That user is not banned!"))
+            return await ctx.send(**mod_notice("User Not Banned", "That user is not banned."))
         except discord.HTTPException:
-            return await ctx.send(**denied_container("Invalid user ID provided!"))
+            return await ctx.send(**mod_notice("Error", "Invalid user ID provided."))
 
         await ctx.guild.unban(
             entry.user,
@@ -293,10 +292,10 @@ class Moderation(commands.Cog):
     ):
 
         if member is None:
-            return await ctx.send(view=cmd_usage_view(ctx.prefix, "softban"))
+            return await ctx.send(**mod_notice("User Not Found", "Please mention a user to softban."))
 
         if member == ctx.author:
-            return await ctx.send(**denied_container("You cannot softban yourself!"))
+            return await ctx.send(**mod_notice("Cannot Softban User", "You cannot softban yourself."))
 
         blocked = protected_target(
             guild=ctx.guild, bot_user=self.bot.user,
@@ -307,7 +306,7 @@ class Moderation(commands.Cog):
 
         ok, err = hierarchy_check(ctx, member)
         if not ok:
-            return await ctx.send(**denied_container(err))
+            return await ctx.send(**mod_notice("Cannot Softban User", err))
 
         confirmed = await confirmation_prompt(ctx, self.bot.user)
         if not confirmed:
@@ -335,9 +334,11 @@ class Moderation(commands.Cog):
             try:
                 await ctx.guild.unban(member, reason="Softban - auto unban (retry)")
             except discord.HTTPException:
-                return await ctx.send(**denied_container(
+                return await ctx.send(**mod_notice(
+                    "Error",
                     f"{member} was banned but the automatic unban failed. "
-                    "Please unban them manually."))
+                    "Please unban them manually.",
+                ))
 
         await ctx.send(
             **mod_result_container(
@@ -351,7 +352,6 @@ class Moderation(commands.Cog):
                     if dm_done else
                     "Messages from the last 7 days were deleted · Couldn't DM the user."
                 ),
-                kind       = "warning",
             )
         )
 
@@ -367,7 +367,7 @@ class Moderation(commands.Cog):
     ):
 
         if member is None:
-            return await ctx.send(view=cmd_usage_view(ctx.prefix, "fakeban"))
+            return await ctx.send(**mod_notice("User Not Found", "Please mention a user to fakeban."))
 
         await ctx.send(
             **mod_result_container(
@@ -377,7 +377,6 @@ class Moderation(commands.Cog):
                 reason     = reason or "No reason provided",
                 duration   = "Permanent (fake)",
                 proofs     = proof_urls(ctx),
-                kind       = "warning",
             )
         )
 
@@ -487,7 +486,6 @@ class Moderation(commands.Cog):
                 duration   = human_duration(seconds),
                 proofs     = proofs,
                 note       = None if dm_done else "Couldn't DM the user.",
-                kind       = "timer",
             )
         )
 
@@ -586,7 +584,7 @@ class Moderation(commands.Cog):
     ):
 
         if member is None or duration is None:
-            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "tempban"))
+            return await ctx.send(**mod_notice("User Not Found", "Usage: `tempban @user <duration> [reason]`."))
 
         if not ctx.author.guild_permissions.ban_members:
             return await ctx.send(**mod_notice("Permission Denied", "You need the **Ban Members** permission."))
@@ -600,10 +598,10 @@ class Moderation(commands.Cog):
             )
 
         if member == ctx.author:
-            return await ctx.send(**denied_container("You cannot tempban yourself!"))
+            return await ctx.send(**mod_notice("Cannot Ban User", "You cannot tempban yourself."))
 
         if member == ctx.guild.me:
-            return await ctx.send(**denied_container("I cannot tempban myself!"))
+            return await ctx.send(**mod_notice("Cannot Ban User", "I cannot tempban myself."))
 
         blocked = protected_target(
             guild=ctx.guild, bot_user=self.bot.user,
@@ -614,7 +612,7 @@ class Moderation(commands.Cog):
 
         ok, err = hierarchy_check(ctx, member)
         if not ok:
-            return await ctx.send(**denied_container(err))
+            return await ctx.send(**mod_notice("Cannot Ban User", err))
 
         proofs = proof_urls(ctx) or attachment_proofs(proof, proof2, proof3)
         try:
@@ -636,7 +634,6 @@ class Moderation(commands.Cog):
                 duration   = human_duration(seconds),
                 proofs     = proofs,
                 note       = "They will be unbanned automatically when the duration ends.",
-                kind       = "warning",
             )
         )
 
@@ -664,7 +661,7 @@ class Moderation(commands.Cog):
     ):
 
         if member is None or role is None or duration is None:
-            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "temprole"))
+            return await ctx.send(**mod_notice("User Not Found", "Usage: `temprole @user @role <duration> [reason]`."))
 
         if not ctx.author.guild_permissions.manage_roles:
             return await ctx.send(**mod_notice("Permission Denied", "you need the **Manage Roles** permission~"))
@@ -714,7 +711,6 @@ class Moderation(commands.Cog):
                 f"**Duration:** {human_duration(seconds)}\n"
                 f"**Added by:** {ctx.author}\n"
                 f"**Reason:** {reason or 'No reason provided'}",
-                kind       = "success",
             )
         )
 
@@ -734,7 +730,7 @@ class Moderation(commands.Cog):
     ):
 
         if member is None or role is None:
-            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "rolegive"))
+            return await ctx.send(**mod_notice("User Not Found", "Usage: `rolegive @user @role`."))
 
         if not ctx.author.guild_permissions.manage_roles:
             return await ctx.send(**mod_notice("Permission Denied", "you need the **Manage Roles** permission~"))
@@ -772,7 +768,6 @@ class Moderation(commands.Cog):
                 f"**User:** {member}\n"
                 f"**Role:** {role.name}\n"
                 f"**Given by:** {ctx.author}",
-                kind       = "success",
             )
         )
 
@@ -792,7 +787,7 @@ class Moderation(commands.Cog):
     ):
 
         if member is None or role is None:
-            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "roleremove"))
+            return await ctx.send(**mod_notice("User Not Found", "Usage: `roleremove @user @role`."))
 
         if not ctx.author.guild_permissions.manage_roles:
             return await ctx.send(**mod_notice("Permission Denied", "you need the **Manage Roles** permission~"))
@@ -830,7 +825,6 @@ class Moderation(commands.Cog):
                 f"**User:** {member}\n"
                 f"**Role:** {role.name}\n"
                 f"**Removed by:** {ctx.author}",
-                kind       = "success",
             )
         )
 
@@ -847,11 +841,11 @@ class Moderation(commands.Cog):
     ):
 
         if member is None:
-            return await ctx.send(view=cmd_usage_view(ctx.prefix, "nick"))
+            return await ctx.send(**mod_notice("User Not Found", "Usage: `nick @user [name]`."))
 
         ok, err = hierarchy_check(ctx, member)
         if not ok:
-            return await ctx.send(**denied_container(err))
+            return await ctx.send(**mod_notice("Cannot Change Nickname", err))
 
         old = member.display_name
         await member.edit(nick=nickname)
@@ -884,32 +878,32 @@ class Moderation(commands.Cog):
     ):
 
         if not ctx.author.guild_permissions.manage_channels:
-            return await ctx.send(**mod_notice("Permission Denied", "You need the **Manage Channels** permission."))
+            return await ctx.send(**notice("error", "You need **Manage Channels** for that"))
         if not ctx.guild.me.guild_permissions.manage_channels:
-            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Manage Channels** permission."))
+            return await ctx.send(**notice("error", "I need **Manage Channels**"))
 
         ch = channel or ctx.channel
         overwrite = ch.overwrites_for(ctx.guild.default_role)
         if overwrite.send_messages is False:
-            return await ctx.send(**mod_notice("Already Locked", f"{ch.mention} is already locked."))
+            return await ctx.send(**notice("warning", f"{ch.mention} is already locked"))
 
-        await ch.set_permissions(
-            ctx.guild.default_role,
-            send_messages=False,
-            send_messages_in_threads=False,
-            create_public_threads=False,
-            create_private_threads=False,
-            reason=f"[{ctx.author}] {reason or 'No reason'}",
-        )
+        try:
+            await ch.set_permissions(
+                ctx.guild.default_role,
+                send_messages=False,
+                send_messages_in_threads=False,
+                create_public_threads=False,
+                create_private_threads=False,
+                reason=f"[{ctx.author}] {reason or 'No reason'}",
+            )
+        except discord.HTTPException:
+            return await ctx.send(**notice("error", "I'm missing permissions for that. I need Manage Channels and the permission I'm changing."))
 
         await ctx.send(
             **action_card(
-                title     = "Channel Locked",
-                line      = f"{ch.mention} locked",
-                moderator = ctx.author,
-                reason    = reason,
-                icon      = E.CZ_LOCK,
-                kind      = "warning",
+                line = f"{ch.mention} locked",
+                note = reason or None,
+                kind = "warning",
             )
         )
 
@@ -929,33 +923,33 @@ class Moderation(commands.Cog):
     ):
 
         if not ctx.author.guild_permissions.manage_channels:
-            return await ctx.send(**mod_notice("Permission Denied", "You need the **Manage Channels** permission."))
+            return await ctx.send(**notice("error", "You need **Manage Channels** for that"))
         if not ctx.guild.me.guild_permissions.manage_channels:
-            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Manage Channels** permission."))
+            return await ctx.send(**notice("error", "I need **Manage Channels**"))
 
         ch = channel or ctx.channel
         overwrite = ch.overwrites_for(ctx.guild.default_role)
         if overwrite.send_messages is not False:
-            return await ctx.send(**mod_notice("Not Locked", f"{ch.mention} is not locked."))
+            return await ctx.send(**notice("warning", f"{ch.mention} isn't locked"))
 
         # Reset to neutral instead of "allow": allowing punches through category/role rules.
-        await ch.set_permissions(
-            ctx.guild.default_role,
-            send_messages=None,
-            send_messages_in_threads=None,
-            create_public_threads=None,
-            create_private_threads=None,
-            reason=f"[{ctx.author}] {reason or 'No reason'}",
-        )
+        try:
+            await ch.set_permissions(
+                ctx.guild.default_role,
+                send_messages=None,
+                send_messages_in_threads=None,
+                create_public_threads=None,
+                create_private_threads=None,
+                reason=f"[{ctx.author}] {reason or 'No reason'}",
+            )
+        except discord.HTTPException:
+            return await ctx.send(**notice("error", "I'm missing permissions for that. I need Manage Channels and the permission I'm changing."))
 
         await ctx.send(
             **action_card(
-                title     = "Channel Unlocked",
-                line      = f"{ch.mention} unlocked",
-                moderator = ctx.author,
-                reason    = reason,
-                icon      = E.CZ_UNLOCK,
-                kind      = "success",
+                line = f"{ch.mention} unlocked",
+                note = reason or None,
+                kind = "success",
             )
         )
 
@@ -1146,32 +1140,34 @@ class Moderation(commands.Cog):
         channel: discord.TextChannel = None,
     ):
 
+        ch = channel or ctx.channel
+
         if seconds is None:
-            return await ctx.send(view=cmd_usage_view(ctx.prefix, "slowmode"))
+            if ch.slowmode_delay > 0:
+                await ch.edit(slowmode_delay=0)
+                return await ctx.send(**mod_notice(
+                    "Slowmode Disabled",
+                    f"**Channel:** {ch.mention}\n**Set by:** {ctx.author}",
+                ))
+            return await ctx.send(**mod_notice(
+                "No Slowmode Active",
+                "This channel does not have slowmode enabled. Provide a duration in seconds to enable it.",
+            ))
 
         if not 0 <= seconds <= 21600:
-            return await ctx.send(
-                **denied_container(
-                    "Slowmode must be between `0` and `21600` seconds!\n"
-                    "Use `0` to disable slowmode."
-                )
-            )
+            return await ctx.send(**mod_notice(
+                "Invalid Duration",
+                "Provide a valid duration in seconds (0-21600).",
+            ))
 
-        ch = channel or ctx.channel
         await ch.edit(slowmode_delay=seconds)
 
-        status = "Disabled" if seconds == 0 else f"Set to `{seconds}s`"
-
-        await ctx.send(
-            **action_container(
-                f"{E.SLOW} Slowmode {status}!",
-                [
-                    f"{E.CHANNEL} **Channel:** {ch.mention}",
-                    f"{E.UPTIME} **Delay:** `{seconds}s`",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                ],
-            )
-        )
+        await ctx.send(**mod_notice(
+            "Slowmode Disabled" if seconds == 0 else "Slowmode Enabled",
+            f"**Channel:** {ch.mention}\n"
+            f"**Duration:** {'Disabled' if seconds == 0 else f'{seconds} second(s)'}\n"
+            f"**Set by:** {ctx.author}",
+        ))
 
     @commands.command(name="unslowmode", aliases=["unslow"])
     @commands.has_permissions(manage_channels=True)

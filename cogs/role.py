@@ -489,7 +489,6 @@ class Role(commands.Cog):
                 moderator = ctx.author,
                 proofs    = proof_urls(ctx),
                 note      = " • ".join(skipped[:5]) if skipped else None,
-                kind      = "success",
             ))
         else:
             await ctx.send(**action_container("No Roles Changed", lines or ["Nothing changed."]))
@@ -529,7 +528,6 @@ class Role(commands.Cog):
                 moderator = ctx.author,
                 proofs    = proof_urls(ctx),
                 note      = " • ".join(skipped[:5]) if skipped else None,
-                kind      = "success",
             ))
         else:
             await ctx.send(**action_container("No Roles Changed", lines or ["Nothing changed."]))

@@ -329,6 +329,23 @@ class ZorwynBot(commands.Bot):
             log.debug("pg_persist final save failed: %s", _e)
         if self._persist_task is not None and not self._persist_task.done():
             self._persist_task.cancel()
+        if self.rotate_status.is_running():
+            self.rotate_status.cancel()
+        # discord.py never calls cog_unload() on shutdown, so aiohttp sessions
+        # owned by cogs are garbage-collected unclosed ("Unclosed client
+        # session"). Close them explicitly, then let the gateway shut down.
+        if not getattr(self, "_cogs_unloaded", False):
+            self._cogs_unloaded = True
+            for name, cog in list(self.cogs.items()):
+                hook = getattr(cog, "cog_unload", None)
+                if hook is None:
+                    continue
+                try:
+                    result = hook()
+                    if asyncio.iscoroutine(result):
+                        await result
+                except Exception as _e:
+                    log.debug("cog_unload failed for %s: %s", name, _e)
         await super().close()
 
     def _status_texts(self) -> list[str]:
