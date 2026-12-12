@@ -18,7 +18,7 @@ from discord.ext import commands, tasks
 
 from utils import emojis as E
 from utils.category_help import CategoryHelpView, get_category
-from utils.modcard import card, mod_notice, mod_result_container, notice, proof_urls
+from utils.modcard import card, emoji, mod_notice, notice
 from utils.ui import confirmation_prompt
 
 
@@ -507,15 +507,11 @@ class Role(commands.Cog):
                 continue
             added.append(role)
             await _history_add(ctx.guild.id, member.id, ctx.author.id, "add", role)
-        lines = [f"-# {s}" for s in skipped[:10]]
         if added:
-            await ctx.send(**mod_result_container(
-                verb      = f"given {_role_text(added)}",
-                target    = member,
-                moderator = ctx.author,
-                proofs    = proof_urls(ctx),
-                note      = " • ".join(skipped[:5]) if skipped else None,
-            ))
+            lines = [f"{emoji('success')} **Assigned** {_role_text(added)} to {member.mention}"]
+            if skipped:
+                lines.append(f"{emoji('error')} " + "\n".join(skipped[:5]))
+            await ctx.send(**card(title="Role Assigned", lines=lines))
         else:
             await ctx.send(**mod_notice(
                 "Role Not Assigned",
@@ -549,15 +545,11 @@ class Role(commands.Cog):
                 continue
             removed.append(role)
             await _history_add(ctx.guild.id, member.id, ctx.author.id, "remove", role)
-        lines = [f"-# {s}" for s in skipped[:10]]
         if removed:
-            await ctx.send(**mod_result_container(
-                verb      = f"stripped of {_role_text(removed)}",
-                target    = member,
-                moderator = ctx.author,
-                proofs    = proof_urls(ctx),
-                note      = " • ".join(skipped[:5]) if skipped else None,
-            ))
+            lines = [f"{emoji('success')} **Removed** {_role_text(removed)} from {member.mention}"]
+            if skipped:
+                lines.append(f"{emoji('error')} " + "\n".join(skipped[:5]))
+            await ctx.send(**card(title="Role Removed", lines=lines))
         else:
             await ctx.send(**mod_notice(
                 "Role Not Removed",
