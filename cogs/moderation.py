@@ -404,21 +404,33 @@ class Moderation(commands.Cog):
     ):
 
         if member is None:
-            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "mute"))
+            return await ctx.send(
+                **mod_notice("User Not Found", "Please mention a user to mute.")
+            )
 
         if duration is None:
-            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "mute"))
+            return await ctx.send(
+                **mod_notice("Missing Duration", "Please provide a duration (e.g., 1h, 30m, 1d).")
+            )
 
         if not ctx.author.guild_permissions.moderate_members:
-            return await ctx.send(**mod_notice("Permission Denied", "You need the **Moderate Members** permission."))
+            return await ctx.send(
+                **mod_notice("Permission Denied", "you need the **Moderate Members** permission~")
+            )
         if not ctx.guild.me.guild_permissions.moderate_members:
-            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Moderate Members** permission."))
+            return await ctx.send(
+                **mod_notice("Missing Permissions", "i'm missing the **Moderate Members** permission~")
+            )
 
         if member == ctx.author:
-            return await ctx.send(**denied_container("You cannot mute yourself!"))
+            return await ctx.send(
+                **mod_notice("Cannot Mute User", "You cannot mute yourself.")
+            )
 
         if member == ctx.guild.me:
-            return await ctx.send(**denied_container("I cannot mute myself!"))
+            return await ctx.send(
+                **mod_notice("Cannot Mute User", "I cannot mute myself.")
+            )
 
         blocked = protected_target(
             guild=ctx.guild, bot_user=self.bot.user,
@@ -429,20 +441,15 @@ class Moderation(commands.Cog):
 
         ok, err = hierarchy_check(ctx, member)
         if not ok:
-            return await ctx.send(**denied_container(err))
+            return await ctx.send(**mod_notice("Cannot Mute User", err))
 
         seconds = parse_duration(duration)
-        if seconds is None:
+        if seconds is None or seconds < 1 or seconds > 2_419_200:
             return await ctx.send(
-                **denied_container(
-                    "Invalid duration format!\n"
-                    "Use: `10s` `5m` `2h` `1d` or combinations like `1h30m`"
+                **mod_notice(
+                    "Invalid Duration",
+                    "Provide a valid duration (e.g., 1h, 30m, 1d). Maximum is 28 days.",
                 )
-            )
-
-        if seconds > 2_419_200:
-            return await ctx.send(
-                **denied_container("Maximum timeout duration is 28 days!")
             )
 
         until = discord.utils.utcnow() + datetime.timedelta(seconds=seconds)
@@ -458,9 +465,14 @@ class Moderation(commands.Cog):
                 until,
                 reason=f"[{ctx.author}] {reason or 'No reason'}",
             )
+        except discord.Forbidden:
+            await undo_dm(dm_done)
+            return await ctx.send(
+                **mod_notice("Error", "I lack the permissions to mute this user.")
+            )
         except discord.HTTPException:
             await undo_dm(dm_done)
-            raise
+            return await ctx.send(**mod_notice("Error", "Failed to mute user."))
 
         await ctx.send(
             **mod_result_container(
@@ -490,23 +502,46 @@ class Moderation(commands.Cog):
     ):
 
         if member is None:
-            return await ctx.send(view=cmd_usage_view(_prefix(ctx), "unmute"))
+            return await ctx.send(
+                **mod_notice("User Not Found", "Please mention a user to unmute.")
+            )
 
         if not ctx.author.guild_permissions.moderate_members:
-            return await ctx.send(**mod_notice("Permission Denied", "You need the **Moderate Members** permission."))
+            return await ctx.send(
+                **mod_notice("Permission Denied", "you need the **Moderate Members** permission~")
+            )
         if not ctx.guild.me.guild_permissions.moderate_members:
-            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Moderate Members** permission."))
+            return await ctx.send(
+                **mod_notice("Missing Permissions", "i'm missing the **Moderate Members** permission~")
+            )
+
+        blocked = protected_target(
+            guild=ctx.guild, bot_user=self.bot.user,
+            invoker=ctx.author, target_id=member.id, verb="unmute",
+        )
+        if blocked:
+            return await ctx.send(**blocked)
+
+        ok, err = hierarchy_check(ctx, member)
+        if not ok:
+            return await ctx.send(**mod_notice("Cannot Unmute User", err))
 
         if member.timed_out_until is None or member.timed_out_until <= discord.utils.utcnow():
-            return await ctx.send(**mod_notice("Not Muted", f"{member.mention} is not muted."))
+            return await ctx.send(
+                **mod_notice("User Not Muted", "This user is not currently timed out.")
+            )
 
-        if member == ctx.guild.me:
-            return await ctx.send(**denied_container("I cannot unmute myself!"))
-
-        await member.timeout(
-            None,
-            reason=f"[{ctx.author}] {reason or 'No reason'}",
-        )
+        try:
+            await member.timeout(
+                None,
+                reason=f"[{ctx.author}] {reason or 'No reason'}",
+            )
+        except discord.Forbidden:
+            return await ctx.send(
+                **mod_notice("Error", "I lack the permissions to unmute this user.")
+            )
+        except discord.HTTPException:
+            return await ctx.send(**mod_notice("Error", "Failed to unmute user."))
 
         await ctx.send(
             **mod_result_container(
@@ -626,14 +661,14 @@ class Moderation(commands.Cog):
             return await ctx.send(view=cmd_usage_view(_prefix(ctx), "temprole"))
 
         if not ctx.author.guild_permissions.manage_roles:
-            return await ctx.send(**mod_notice("Permission Denied", "You need the **Manage Roles** permission."))
+            return await ctx.send(**mod_notice("Permission Denied", "you need the **Manage Roles** permission~"))
         if not ctx.guild.me.guild_permissions.manage_roles:
-            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Manage Roles** permission."))
+            return await ctx.send(**mod_notice("Missing Permissions", "i'm missing the **Manage Roles** permission~"))
 
         seconds = parse_duration(duration)
         if seconds is None:
             return await ctx.send(
-                **mod_notice("Invalid Duration", "Provide a valid duration such as `1h`, `30m` or `7d`.")
+                **mod_notice("Invalid Duration", "Provide a valid duration (e.g., 1h, 30m, 1d, 7d).")
             )
 
         if role.is_default():
@@ -641,7 +676,7 @@ class Moderation(commands.Cog):
 
         if role >= ctx.guild.me.top_role:
             return await ctx.send(
-                **mod_notice("Role Too High", "I cannot manage a role that is higher than or equal to my highest role.")
+                **mod_notice("Role Too High", "I cannot manage this role as it is higher than or equal to my highest role.")
             )
 
         if ctx.author != ctx.guild.owner and role >= ctx.author.top_role:
@@ -651,7 +686,7 @@ class Moderation(commands.Cog):
 
         if role in member.roles:
             return await ctx.send(
-                **mod_notice("Role Already Assigned", f"{member.mention} already has {role.mention}.")
+                **mod_notice("Role Already Assigned", "User already has this role.")
             )
 
         try:
@@ -659,18 +694,20 @@ class Moderation(commands.Cog):
                 role,
                 reason=f"[TEMPROLE {human_duration(seconds)}] {reason or 'No reason'}",
             )
+        except discord.Forbidden:
+            return await ctx.send(**mod_notice("Error", "I lack the permissions to manage this role."))
         except discord.HTTPException:
-            return await ctx.send(**mod_notice("Error", "Failed to add that role."))
+            return await ctx.send(**mod_notice("Error", "Failed to add temporary role."))
 
         self._schedule(self._expire_temprole(ctx.guild.id, member.id, role.id, seconds))
         await ctx.send(
-            **mod_result_container(
-                verb       = f"given {role.mention} for {human_duration(seconds)}",
-                target     = member,
-                moderator  = ctx.author,
-                reason     = reason,
-                duration   = human_duration(seconds),
-                note       = "The role is removed automatically when the duration ends.",
+            **mod_notice(
+                "Temporary Role Added",
+                f"**User:** {member}\n"
+                f"**Role:** {role.mention}\n"
+                f"**Duration:** {human_duration(seconds)}\n"
+                f"**Added by:** {ctx.author}\n"
+                f"**Reason:** {reason or 'No reason provided'}",
             )
         )
 
@@ -693,16 +730,16 @@ class Moderation(commands.Cog):
             return await ctx.send(view=cmd_usage_view(_prefix(ctx), "rolegive"))
 
         if not ctx.author.guild_permissions.manage_roles:
-            return await ctx.send(**mod_notice("Permission Denied", "You need the **Manage Roles** permission."))
+            return await ctx.send(**mod_notice("Permission Denied", "you need the **Manage Roles** permission~"))
         if not ctx.guild.me.guild_permissions.manage_roles:
-            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Manage Roles** permission."))
+            return await ctx.send(**mod_notice("Missing Permissions", "i'm missing the **Manage Roles** permission~"))
 
         if role.is_default():
             return await ctx.send(**mod_notice("Cannot Manage Role", "The `@everyone` role cannot be managed."))
 
         if role >= ctx.guild.me.top_role:
             return await ctx.send(
-                **mod_notice("Role Too High", "I cannot manage a role that is higher than or equal to my highest role.")
+                **mod_notice("Role Too High", "I cannot manage this role as it is higher than or equal to my highest role.")
             )
 
         if ctx.author != ctx.guild.owner and role >= ctx.author.top_role:
@@ -712,20 +749,22 @@ class Moderation(commands.Cog):
 
         if role in member.roles:
             return await ctx.send(
-                **mod_notice("Role Already Assigned", f"{member.mention} already has {role.mention}.")
+                **mod_notice("Role Already Assigned", "User already has this role.")
             )
 
         try:
             await member.add_roles(role, reason=f"[ROLEGIVE] By {ctx.author}")
+        except discord.Forbidden:
+            return await ctx.send(**mod_notice("Error", "I lack the permissions to manage this role."))
         except discord.HTTPException:
-            return await ctx.send(**mod_notice("Error", "Failed to give that role."))
+            return await ctx.send(**mod_notice("Error", "Failed to give role."))
 
         await ctx.send(
-            **mod_result_container(
-                verb       = f"given {role.mention}",
-                target     = member,
-                moderator  = ctx.author,
-                reason     = None,
+            **mod_notice(
+                "Role Given",
+                f"**User:** {member}\n"
+                f"**Role:** {role.name}\n"
+                f"**Given by:** {ctx.author}",
             )
         )
 
@@ -748,16 +787,16 @@ class Moderation(commands.Cog):
             return await ctx.send(view=cmd_usage_view(_prefix(ctx), "roleremove"))
 
         if not ctx.author.guild_permissions.manage_roles:
-            return await ctx.send(**mod_notice("Permission Denied", "You need the **Manage Roles** permission."))
+            return await ctx.send(**mod_notice("Permission Denied", "you need the **Manage Roles** permission~"))
         if not ctx.guild.me.guild_permissions.manage_roles:
-            return await ctx.send(**mod_notice("Missing Permissions", "I'm missing the **Manage Roles** permission."))
+            return await ctx.send(**mod_notice("Missing Permissions", "i'm missing the **Manage Roles** permission~"))
 
         if role.is_default():
             return await ctx.send(**mod_notice("Cannot Manage Role", "The `@everyone` role cannot be managed."))
 
         if role >= ctx.guild.me.top_role:
             return await ctx.send(
-                **mod_notice("Role Too High", "I cannot manage a role that is higher than or equal to my highest role.")
+                **mod_notice("Role Too High", "I cannot manage this role as it is higher than or equal to my highest role.")
             )
 
         if ctx.author != ctx.guild.owner and role >= ctx.author.top_role:
@@ -767,20 +806,22 @@ class Moderation(commands.Cog):
 
         if role not in member.roles:
             return await ctx.send(
-                **mod_notice("Role Not Found", f"{member.mention} does not have {role.mention}.")
+                **mod_notice("Role Not Found", "User does not have this role.")
             )
 
         try:
             await member.remove_roles(role, reason=f"[ROLEREMOVE] By {ctx.author}")
+        except discord.Forbidden:
+            return await ctx.send(**mod_notice("Error", "I lack the permissions to manage this role."))
         except discord.HTTPException:
-            return await ctx.send(**mod_notice("Error", "Failed to remove that role."))
+            return await ctx.send(**mod_notice("Error", "Failed to remove role."))
 
         await ctx.send(
-            **mod_result_container(
-                verb       = f"stripped of {role.mention}",
-                target     = member,
-                moderator  = ctx.author,
-                reason     = None,
+            **mod_notice(
+                "Role Removed",
+                f"**User:** {member}\n"
+                f"**Role:** {role.name}\n"
+                f"**Removed by:** {ctx.author}",
             )
         )
 
