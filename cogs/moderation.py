@@ -176,7 +176,7 @@ class Moderation(commands.Cog):
                 verb       = "kicked",
                 target     = member,
                 moderator  = ctx.author,
-                reason     = reason,
+                reason     = reason or "No reason provided",
                 proofs     = proofs,
                 note       = None if dm_done else "Couldn't DM the user.",
                 kind       = "warning",
@@ -235,7 +235,7 @@ class Moderation(commands.Cog):
                 verb       = "banned",
                 target     = member,
                 moderator  = ctx.author,
-                reason     = reason,
+                reason     = reason or "No reason provided",
                 duration   = "Permanent",
                 proofs     = proofs,
                 note       = None if dm_done else "Couldn't DM the user.",
@@ -275,7 +275,7 @@ class Moderation(commands.Cog):
                 verb       = "unbanned",
                 target     = entry.user,
                 moderator  = ctx.author,
-                reason     = reason,
+                reason     = reason or "No reason provided",
                 proofs     = proof_urls(ctx),
             )
         )
@@ -344,7 +344,7 @@ class Moderation(commands.Cog):
                 verb       = "softbanned",
                 target     = member,
                 moderator  = ctx.author,
-                reason     = reason,
+                reason     = reason or "No reason provided",
                 proofs     = proofs,
                 note       = (
                     "Messages from the last 7 days were deleted. "
@@ -374,7 +374,7 @@ class Moderation(commands.Cog):
                 verb       = "banned (fake)",
                 target     = member,
                 moderator  = ctx.author,
-                reason     = reason,
+                reason     = reason or "No reason provided",
                 duration   = "Permanent (fake)",
                 proofs     = proof_urls(ctx),
                 kind       = "warning",
@@ -483,7 +483,7 @@ class Moderation(commands.Cog):
                 verb       = "muted",
                 target     = member,
                 moderator  = ctx.author,
-                reason     = reason,
+                reason     = reason or "No reason provided",
                 duration   = human_duration(seconds),
                 proofs     = proofs,
                 note       = None if dm_done else "Couldn't DM the user.",
@@ -553,7 +553,7 @@ class Moderation(commands.Cog):
                 verb       = "unmuted",
                 target     = member,
                 moderator  = ctx.author,
-                reason     = reason,
+                reason     = reason or "No reason provided",
                 proofs     = proof_urls(ctx),
             )
         )
@@ -632,7 +632,7 @@ class Moderation(commands.Cog):
                 verb       = "temporarily banned",
                 target     = member,
                 moderator  = ctx.author,
-                reason     = reason,
+                reason     = reason or "No reason provided",
                 duration   = human_duration(seconds),
                 proofs     = proofs,
                 note       = "They will be unbanned automatically when the duration ends.",

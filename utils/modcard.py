@@ -181,13 +181,11 @@ def mod_result_container(
     if glyph:
         header = f"{glyph} {header}"
 
-    reason_text = str(reason or "No reason provided").replace("\n", "\n> ")
-    lines = [
-        f"**{moderator.name}**",
-        "",
-        "**Reason:**",
-        f"> {reason_text}",
-    ]
+    lines = [f"**{moderator.name}**"]
+    # Only show a Reason block when one was supplied; role changes have none.
+    if reason is not None and str(reason).strip():
+        reason_text = str(reason).replace("\n", "\n> ")
+        lines += ["", "**Reason:**", f"> {reason_text}"]
     if duration:
         lines += ["", "**Duration:**", f"> {duration}"]
 
