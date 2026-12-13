@@ -21,20 +21,34 @@ def _avatar(bot: commands.Bot) -> ui.Thumbnail | None:
     return None
 
 
+def _support_url() -> str | None:
+    """Support invite, or None while the placeholder value is still configured."""
+    url = (SUPPORT_LINK or "").strip()
+    if not url or "YOUR_INVITE" in url:
+        return None
+    return url
+
+
 def _welcome_text(guild: discord.Guild) -> ui.TextDisplay:
-    return ui.TextDisplay(
-        f"# {BOT_NAME}\n\n"
-        f"**Thanks** for adding **{BOT_NAME}** to **{guild.name}**.\n"
-        f"Use `{DEFAULT_PREFIX}help` or `/help` to explore my commands.\n\n"
-        f"-# Need help? Join the [support server]({SUPPORT_LINK})."
-    )
+    support = _support_url()
+    lines = [
+        f"# {BOT_NAME}",
+        "",
+        f"**Thanks** for adding **{BOT_NAME}** to **{guild.name}**.",
+        f"Use `{DEFAULT_PREFIX}help` or `/help` to explore my commands.",
+    ]
+    if support:
+        lines += ["", f"-# Need help? Join the [support server]({support})."]
+    return ui.TextDisplay("\n".join(lines))
 
 
 def _link_row() -> ui.ActionRow:
-    return ui.ActionRow(
-        ui.Button(label="Support", style=discord.ButtonStyle.link, url=SUPPORT_LINK),
-        ui.Button(label="Dashboard", style=discord.ButtonStyle.link, url=WEBSITE),
-    )
+    buttons = []
+    support = _support_url()
+    if support:
+        buttons.append(ui.Button(label="Support", style=discord.ButtonStyle.link, url=support))
+    buttons.append(ui.Button(label="Status", style=discord.ButtonStyle.link, url=WEBSITE))
+    return ui.ActionRow(*buttons)
 
 
 class WelcomeDMView(ui.LayoutView):
