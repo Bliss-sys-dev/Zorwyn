@@ -3,12 +3,10 @@ import discord
 from discord.ext import commands
 import asyncio
 import re
-from utils.ui import denied_container, action_container, confirmation_prompt
-from utils import emojis as E
+from utils.ui import confirmation_prompt
+from utils.modcard import action_card, card, emoji, notice
 from utils.cmd_help import cmd_usage_view
 from utils.category_help import CategoryHelpView, get_category
-
-BLACK = discord.Colour(0x000000)
 
 
 class Purge(commands.Cog):
@@ -19,7 +17,7 @@ class Purge(commands.Cog):
     async def _purge(self, ctx, limit: int, check=None):
         if not 1 <= limit <= 1000:
             return await ctx.send(
-                **denied_container("Provide a number between `1` and `1000`!")
+                **notice("error", "Provide a number between `1` and `1000`!")
             )
 
         try:
@@ -36,13 +34,13 @@ class Purge(commands.Cog):
             count   = len(deleted)
 
             m = await ctx.send(
-                **action_container(
-                    "Messages Cleared!",
-                    [
-                        f"{E.REMOVE} **Deleted:** `{count}` messages",
-                        f"{E.CHANNEL} **Channel:** {ctx.channel.mention}",
-                        f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
+                **card(
+                    title="Messages Cleared",
+                    lines=[
+                        f"{emoji('success')} **Deleted:** `{count}` messages",
+                        f"**Channel:** {ctx.channel.mention}",
                     ],
+                    footer=f"Moderator: {ctx.author.name}",
                 )
             )
             await asyncio.sleep(5)
@@ -53,14 +51,14 @@ class Purge(commands.Cog):
 
         except discord.Forbidden:
             await ctx.send(
-                **denied_container("I don't have permission to delete messages here!")
+                **notice("error", "I don't have permission to delete messages here!")
             )
         except discord.HTTPException as e:
-            await ctx.send(**denied_container(f"HTTP error: `{e}`"))
+            await ctx.send(**notice("error", f"HTTP error: `{e}`"))
         except Exception as e:
             import traceback
             traceback.print_exc()
-            await ctx.send(**denied_container(f"An error occurred: `{e}`"))
+            await ctx.send(**notice("error", f"An error occurred: `{e}`"))
 
     @commands.group(
         name="clear",
@@ -149,13 +147,14 @@ class Purge(commands.Cog):
 
         if not 1 <= amount <= 1000:
             return await ctx.send(
-                **denied_container("Provide a number between `1` and `1000`!")
+                **notice("error", "Provide a number between `1` and `1000`!")
             )
 
         msg = await ctx.send(
-            **action_container(
-                f"{E.LOADING} Processing…",
-                ["Removing reactions, please wait…"],
+            **action_card(
+                line="Removing reactions, please wait…",
+                kind="warning",
+                icon=emoji("timer"),
             )
         )
 
@@ -170,13 +169,11 @@ class Purge(commands.Cog):
                         _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
 
             await msg.edit(
-                **action_container(
-                    "Reactions Cleared!",
-                    [
-                        f"{E.REMOVE} **Cleared from:** `{n}` messages",
-                        f"{E.CHANNEL} **Channel:** {ctx.channel.mention}",
-                        f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                    ],
+                **action_card(
+                    line=f"Reactions cleared from `{n}` messages",
+                    note=f"Moderator: {ctx.author.name}",
+                    kind="success",
+                    icon=emoji("success"),
                 )
             )
             await asyncio.sleep(5)
@@ -189,7 +186,7 @@ class Purge(commands.Cog):
             traceback.print_exc()
             try:
                 await msg.edit(
-                    **denied_container(f"An error occurred: `{e}`")
+                    **notice("error", f"An error occurred: `{e}`")
                 )
             except Exception:
                 _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
