@@ -1,28 +1,25 @@
 import discord
-from discord import app_commands, ui
+from discord import app_commands
 from discord.ext import commands
 import asyncio
 import datetime
 import re
 from utils.ui import (
-    denied_container,
-    action_container,
     confirmation_prompt,
 )
 from utils.modcard import (
     action_card,
     attachment_proofs,
+    card,
+    emoji,
     mod_notice,
     mod_result_container,
     notice,
     proof_urls,
     protected_target,
 )
-from utils import emojis as E
 from utils.cmd_help import cmd_usage_view
 from utils.category_help import CategoryHelpView, get_category
-
-BLACK = discord.Colour(0x000000)
 
 _DURATION_RE = re.compile(r"(\d+)\s*([smhdw])", re.IGNORECASE)
 _DURATION_UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
@@ -704,13 +701,14 @@ class Moderation(commands.Cog):
 
         self._schedule(self._expire_temprole(ctx.guild.id, member.id, role.id, seconds))
         await ctx.send(
-            **mod_notice(
-                "Temporary Role Added",
-                f"**User:** {member}\n"
-                f"**Role:** {role.mention}\n"
-                f"**Duration:** {human_duration(seconds)}\n"
-                f"**Added by:** {ctx.author}\n"
-                f"**Reason:** {reason or 'No reason provided'}",
+            **card(
+                title="Temporary Role Added",
+                lines=[
+                    f"{emoji('success')} **Added** {role.mention} to {member.mention}",
+                    f"**Duration:** {human_duration(seconds)}",
+                    f"**Reason:** {reason or 'No reason provided'}",
+                ],
+                footer=f"Moderator: {ctx.author}",
             )
         )
 
@@ -763,11 +761,10 @@ class Moderation(commands.Cog):
             return await ctx.send(**mod_notice("Error", "Failed to give role."))
 
         await ctx.send(
-            **mod_notice(
-                "Role Given",
-                f"**User:** {member}\n"
-                f"**Role:** {role.name}\n"
-                f"**Given by:** {ctx.author}",
+            **card(
+                title="Role Given",
+                lines=[f"{emoji('success')} **Gave** {role.mention} to {member.mention}"],
+                footer=f"Moderator: {ctx.author}",
             )
         )
 
@@ -820,11 +817,10 @@ class Moderation(commands.Cog):
             return await ctx.send(**mod_notice("Error", "Failed to remove role."))
 
         await ctx.send(
-            **mod_notice(
-                "Role Removed",
-                f"**User:** {member}\n"
-                f"**Role:** {role.name}\n"
-                f"**Removed by:** {ctx.author}",
+            **card(
+                title="Role Removed",
+                lines=[f"{emoji('success')} **Removed** {role.mention} from {member.mention}"],
+                footer=f"Moderator: {ctx.author}",
             )
         )
 
@@ -841,26 +837,54 @@ class Moderation(commands.Cog):
     ):
 
         if member is None:
-            return await ctx.send(**mod_notice("User Not Found", "Usage: `nick @user [name]`."))
+            return await ctx.send(**mod_notice("User Not Found", "Usage: `nick @user [name|reset]`."))
 
         ok, err = hierarchy_check(ctx, member)
         if not ok:
             return await ctx.send(**mod_notice("Cannot Change Nickname", err))
 
-        old = member.display_name
-        await member.edit(nick=nickname)
+        if nickname is not None:
+            nickname = nickname.strip()
+            if nickname.lower() in ("reset", "clear", "none"):
+                nickname = None
+            elif not nickname:
+                nickname = None
+        if nickname is not None and len(nickname) > 32:
+            return await ctx.send(**mod_notice(
+                "Nickname Too Long", "Nicknames must be 32 characters or fewer."))
 
-        await ctx.send(
-            **action_container(
-                "Nickname Changed!",
-                [
-                    f"{E.TARGET}  **User :** {member.mention}",
-                    f"**Old Nick :** `{old}`",
-                    f"**New Nick :** `{nickname or member.name}`",
-                    f"{E.MODERATOR}  **Moderator :** {ctx.author.name}",
+        old = member.display_name
+        default_name = member.global_name or member.name
+        new = nickname if nickname is not None else default_name
+        if old == new:
+            return await ctx.send(**mod_notice(
+                "Nickname Not Changed", "That is already their nickname."))
+
+        try:
+            await member.edit(nick=nickname)
+        except discord.Forbidden:
+            return await ctx.send(**mod_notice(
+                "Nickname Not Changed", "I don't have permission to change that nickname."))
+        except discord.HTTPException:
+            return await ctx.send(**mod_notice(
+                "Nickname Not Changed", "Discord rejected that nickname. Try a different one."))
+
+        if nickname is not None:
+            await ctx.send(**card(
+                title="Nickname Changed",
+                lines=[
+                    f"{emoji('success')} **Changed** {member.mention}'s nickname",
+                    f"**Old:** `{old}`\n**New:** `{nickname}`",
                 ],
-            )
-        )
+            ))
+        else:
+            await ctx.send(**card(
+                title="Nickname Reset",
+                lines=[
+                    f"{emoji('success')} **Reset** {member.mention}'s nickname",
+                    f"**Old:** `{old}`\n**New:** `{default_name}`",
+                ],
+            ))
 
     @commands.hybrid_command(name="lock", description="Stop everyone from talking in a channel")
     @app_commands.guild_only()
@@ -978,14 +1002,14 @@ class Moderation(commands.Cog):
                 failed += 1
 
         await ctx.send(
-            **action_container(
-                f"{E.LOCK} All Channels Locked!",
-                [
-                    f"{E.SUCCESS} **Locked:** `{locked}` channels",
-                    f"{E.ERROR} **Failed:** `{failed}` channels",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                    f"{E.REASON} **Reason:** `{reason or 'No reason provided'}`",
+            **card(
+                title="All Channels Locked",
+                lines=[
+                    f"{emoji('lock')} **Locked:** `{locked}` channels",
+                    f"{emoji('error')} **Failed:** `{failed}` channels",
                 ],
+                footer=f"Moderator: {ctx.author.name}"
+                       + (f" · Reason: {reason}" if reason else ""),
             )
         )
 
@@ -1010,14 +1034,14 @@ class Moderation(commands.Cog):
                 failed += 1
 
         await ctx.send(
-            **action_container(
-                f"{E.UNLOCK} All Channels Unlocked!",
-                [
-                    f"{E.SUCCESS} **Unlocked:** `{unlocked}` channels",
-                    f"{E.ERROR} **Failed:** `{failed}` channels",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                    f"{E.REASON} **Reason:** `{reason or 'No reason provided'}`",
+            **card(
+                title="All Channels Unlocked",
+                lines=[
+                    f"{emoji('unlock')} **Unlocked:** `{unlocked}` channels",
+                    f"{emoji('error')} **Failed:** `{failed}` channels",
                 ],
+                footer=f"Moderator: {ctx.author.name}"
+                       + (f" · Reason: {reason}" if reason else ""),
             )
         )
 
@@ -1038,12 +1062,11 @@ class Moderation(commands.Cog):
         )
 
         await ctx.send(
-            **action_container(
-                f"{E.HIDE} Channel Hidden!",
-                [
-                    f"{E.CHANNEL} **Channel:** {ch.mention}",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                ],
+            **action_card(
+                line=f"{ch.mention} hidden",
+                note=f"Moderator: {ctx.author.name}",
+                kind="success",
+                icon=emoji("hide"),
             )
         )
 
@@ -1064,12 +1087,11 @@ class Moderation(commands.Cog):
         )
 
         await ctx.send(
-            **action_container(
-                f"{E.UNHIDE} Channel Unhidden!",
-                [
-                    f"{E.CHANNEL} **Channel:** {ch.mention}",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                ],
+            **action_card(
+                line=f"{ch.mention} unhidden",
+                note=f"Moderator: {ctx.author.name}",
+                kind="success",
+                icon=emoji("unhide"),
             )
         )
 
@@ -1091,13 +1113,13 @@ class Moderation(commands.Cog):
                 failed += 1
 
         await ctx.send(
-            **action_container(
-                f"{E.HIDE} All Channels Hidden!",
-                [
-                    f"{E.SUCCESS} **Hidden:** `{hidden}` channels",
-                    f"{E.ERROR} **Failed:** `{failed}` channels",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
+            **card(
+                title="All Channels Hidden",
+                lines=[
+                    f"{emoji('hide')} **Hidden:** `{hidden}` channels",
+                    f"{emoji('error')} **Failed:** `{failed}` channels",
                 ],
+                footer=f"Moderator: {ctx.author.name}",
             )
         )
 
@@ -1119,13 +1141,13 @@ class Moderation(commands.Cog):
                 failed += 1
 
         await ctx.send(
-            **action_container(
-                f"{E.UNHIDE} All Channels Unhidden!",
-                [
-                    f"{E.SUCCESS} **Unhidden:** `{unhidden}` channels",
-                    f"{E.ERROR} **Failed:** `{failed}` channels",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
+            **card(
+                title="All Channels Unhidden",
+                lines=[
+                    f"{emoji('unhide')} **Unhidden:** `{unhidden}` channels",
+                    f"{emoji('error')} **Failed:** `{failed}` channels",
                 ],
+                footer=f"Moderator: {ctx.author.name}",
             )
         )
 
@@ -1145,9 +1167,11 @@ class Moderation(commands.Cog):
         if seconds is None:
             if ch.slowmode_delay > 0:
                 await ch.edit(slowmode_delay=0)
-                return await ctx.send(**mod_notice(
-                    "Slowmode Disabled",
-                    f"**Channel:** {ch.mention}\n**Set by:** {ctx.author}",
+                return await ctx.send(**action_card(
+                    line=f"Slowmode removed in {ch.mention}",
+                    note=f"Moderator: {ctx.author.name}",
+                    kind="success",
+                    icon=emoji("timer"),
                 ))
             return await ctx.send(**mod_notice(
                 "No Slowmode Active",
@@ -1162,12 +1186,22 @@ class Moderation(commands.Cog):
 
         await ch.edit(slowmode_delay=seconds)
 
-        await ctx.send(**mod_notice(
-            "Slowmode Disabled" if seconds == 0 else "Slowmode Enabled",
-            f"**Channel:** {ch.mention}\n"
-            f"**Duration:** {'Disabled' if seconds == 0 else f'{seconds} second(s)'}\n"
-            f"**Set by:** {ctx.author}",
-        ))
+        if seconds == 0:
+            await ctx.send(**action_card(
+                line=f"Slowmode removed in {ch.mention}",
+                note=f"Moderator: {ctx.author.name}",
+                kind="success",
+                icon=emoji("timer"),
+            ))
+        else:
+            await ctx.send(**card(
+                title="Slowmode Enabled",
+                lines=[
+                    f"{emoji('timer')} **Channel:** {ch.mention}",
+                    f"**Delay:** {seconds} second(s)",
+                ],
+                footer=f"Moderator: {ctx.author.name}",
+            ))
 
     @commands.command(name="unslowmode", aliases=["unslow"])
     @commands.has_permissions(manage_channels=True)
@@ -1183,12 +1217,11 @@ class Moderation(commands.Cog):
         await ch.edit(slowmode_delay=0)
 
         await ctx.send(
-            **action_container(
-                "Slowmode Removed!",
-                [
-                    f"{E.CHANNEL} **Channel:** {ch.mention}",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                ],
+            **action_card(
+                line=f"Slowmode removed in {ch.mention}",
+                note=f"Moderator: {ctx.author.name}",
+                kind="success",
+                icon=emoji("timer"),
             )
         )
 
@@ -1213,12 +1246,10 @@ class Moderation(commands.Cog):
         await new_ch.edit(position=pos)
 
         await new_ch.send(
-            **action_container(
-                f"{E.NUKE} Channel Nuked!",
-                [
-                    f"{E.CHANNEL} **Channel:** {new_ch.mention}",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                ],
+            **card(
+                title="Channel Nuked",
+                lines=[f"{emoji('delete')} **Channel:** {new_ch.mention}"],
+                footer=f"Moderator: {ctx.author.name}",
             )
         )
 
@@ -1230,29 +1261,17 @@ class Moderation(commands.Cog):
         data = self._snipe.get(ctx.channel.id)
         if not data:
             return await ctx.send(
-                **denied_container("There is nothing to snipe in this channel!")
+                **notice("error", "There is nothing to snipe in this channel!")
             )
 
-        container = ui.Container(accent_color=BLACK)
-        container.add_item(ui.TextDisplay(
-            content=f"{E.SNIPE}  **Sniped Message**"
+        await ctx.send(**card(
+            title="Sniped Message",
+            lines=[
+                f"**Author:** {data['author']}",
+                f"**Content:**\n{data['content'] or '*[No text content]*'}",
+            ],
+            footer=f"Sniped by: {ctx.author.name}",
         ))
-        container.add_item(ui.Separator())
-        container.add_item(ui.TextDisplay(
-            content=(
-                f"{E.TARGET} **Author :** {data['author']}\n"
-                f"{E.CHANNEL} **Content :**\n"
-                f"{data['content'] or '*[No text content]*'}"
-            )
-        ))
-        container.add_item(ui.Separator())
-        container.add_item(ui.TextDisplay(
-            content=f"{E.MODERATOR} **Sniped by :** {ctx.author.name}"
-        ))
-
-        view = ui.LayoutView(timeout=None)
-        view.add_item(container)
-        await ctx.send(view=view)
 
     @commands.Cog.listener()
     async def on_message_delete(self, message):
@@ -1274,10 +1293,10 @@ class Moderation(commands.Cog):
             return
 
         msg = await ctx.send(
-            **action_container(
-                f"{E.LOADING} Processing…",
-                ["Unbanning all users, please wait…"],
-                BLACK,
+            **action_card(
+                line="Unbanning all users, please wait…",
+                kind="warning",
+                icon=emoji("timer"),
             )
         )
 
@@ -1293,13 +1312,13 @@ class Moderation(commands.Cog):
                 failed += 1
 
         await msg.edit(
-            **action_container(
-                "All Users Unbanned!",
-                [
-                    f"{E.SUCCESS} **Unbanned:** `{count}` users",
-                    f"{E.ERROR} **Failed:** `{failed}` users",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
+            **card(
+                title="All Users Unbanned",
+                lines=[
+                    f"{emoji('success')} **Unbanned:** `{count}` users",
+                    f"{emoji('error')} **Failed:** `{failed}` users",
                 ],
+                footer=f"Moderator: {ctx.author.name}",
             )
         )
 
@@ -1337,12 +1356,10 @@ class Moderation(commands.Cog):
         )
 
         await ctx.send(
-            **action_container(
-                "Channel Created!",
-                [
-                    f"{E.CHANNEL} **Channel:** {ch.mention}",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                ],
+            **action_card(
+                line=f"{ch.mention} created",
+                note=f"Moderator: {ctx.author.name}",
+                kind="success",
             )
         )
 
@@ -1365,12 +1382,11 @@ class Moderation(commands.Cog):
 
         if ch != ctx.channel:
             await ctx.send(
-                **action_container(
-                    "Channel Deleted!",
-                    [
-                        f"{E.CHANNEL} **Channel:** `#{name}`",
-                        f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
-                    ],
+                **action_card(
+                    line=f"`#{name}` deleted",
+                    note=f"Moderator: {ctx.author.name}",
+                    kind="success",
+                    icon=emoji("delete"),
                 )
             )
 
@@ -1391,13 +1407,13 @@ class Moderation(commands.Cog):
         )
 
         await ctx.send(
-            **action_container(
-                "Channel Renamed!",
-                [
-                    f"**Old Name:** `#{old}`",
-                    f"**New Name:** `#{name}`",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
+            **card(
+                title="Channel Renamed",
+                lines=[
+                    f"**Old:** `#{old}`",
+                    f"**New:** `#{name}`",
                 ],
+                footer=f"Moderator: {ctx.author.name}",
             )
         )
 
@@ -1416,13 +1432,13 @@ class Moderation(commands.Cog):
         )
 
         await ctx.send(
-            **action_container(
-                "Channel Cloned!",
-                [
+            **card(
+                title="Channel Cloned",
+                lines=[
                     f"**Original:** {ch.mention}",
                     f"**Clone:** {new.mention}",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
                 ],
+                footer=f"Moderator: {ctx.author.name}",
             )
         )
 
@@ -1448,14 +1464,14 @@ class Moderation(commands.Cog):
         )
 
         await ctx.send(
-            **action_container(
-                "Channel Transferred!",
-                [
-                    f"{E.CHANNEL} **Channel:** {channel.mention}",
+            **card(
+                title="Channel Transferred",
+                lines=[
+                    f"**Channel:** {channel.mention}",
                     f"**From:** `{old_cat.name if old_cat else 'No Category'}`",
                     f"**To:** `{category.name}`",
-                    f"{E.MODERATOR} **Moderator:** {ctx.author.name}",
                 ],
+                footer=f"Moderator: {ctx.author.name}",
             )
         )
 

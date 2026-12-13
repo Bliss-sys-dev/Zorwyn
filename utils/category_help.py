@@ -64,7 +64,7 @@ CATEGORIES = {
             ("temprole",    "Temporarily give a role to a member."),
             ("rolegive",    "Give a role to a member."),
             ("roleremove",  "Remove a role from a member."),
-            ("nick",        "Change a member's nickname."),
+            ("nick",        "Change or reset a member's nickname."),
             ("nuke",        "Clone and delete a channel."),
             ("unbanall",    "Unban all banned users."),
             ("lock",        "Lock a channel."),

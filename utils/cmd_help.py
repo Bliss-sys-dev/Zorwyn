@@ -15,7 +15,7 @@ CMD_DATA = {
     "temprole":      ("temprole <member> <role> <duration> [reason]", "Temporarily give a role.", []),
     "rolegive":      ("rolegive <member> <role>",      "Give a role to a member.",                    ["giverole"]),
     "roleremove":    ("roleremove <member> <role>",    "Remove a role from a member.",                ["removerole", "takerole"]),
-    "nick":          ("nick <member> [nickname]",      "Change a member's nickname.",                 ["nickname"]),
+    "nick":          ("nick <member> [nickname|reset]", "Change or reset a member's nickname.",        ["nickname"]),
     "lock":          ("lock [channel] [reason]",       "Lock a channel.",                             []),
     "unlock":        ("unlock [channel] [reason]",     "Unlock a channel.",                           []),
     "lockall":       ("lockall [reason]",              "Lock all text channels.",                     []),
