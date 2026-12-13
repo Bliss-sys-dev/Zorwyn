@@ -27,6 +27,7 @@ from discord.ext import commands
 from vision.emojis import E as _E
 from utils.config import OWNER_IDS
 from utils.errors import HandledCheckFailure
+from utils.modcard import card as _card, emoji as _emoji, mod_notice as _mod_notice
 
 log = logging.getLogger(__name__)
 
@@ -346,27 +347,39 @@ class BotSettings(commands.Cog, name="botsettings"):
         """Change the bot's nickname. Usage: botnick <name> | reset"""
         me = ctx.guild.me
         if name is None:
-            await ctx.send(view=_view(
-                f"{_e('INFO')} Current nickname: **{me.nick or '*(none set)*'}**\n"
-                f"-# `{ctx.prefix}botnick <name>` to set, `{ctx.prefix}botnick reset` to clear."
+            await ctx.send(**_card(
+                title="Nickname",
+                lines=[
+                    f"{_emoji('info')} Current nickname: **{me.nick or '*(none set)*'}**",
+                    f"-# `{ctx.prefix}botnick <name>` to set, `{ctx.prefix}botnick reset` to clear.",
+                ],
             ))
             return
         reset = name.strip().lower() == "reset"
         if not reset and len(name) > 32:
-            await ctx.send(view=_err("Nickname must be 32 characters or fewer."))
+            await ctx.send(**_mod_notice(
+                "Nickname Too Long", "Nicknames must be 32 characters or fewer."))
             return
         try:
             await me.edit(nick=None if reset else name.strip())
         except discord.Forbidden:
-            await ctx.send(view=_err("I don't have permission to change my nickname here."))
+            await ctx.send(**_mod_notice(
+                "Nickname Not Changed", "I don't have permission to change my nickname here."))
             return
         except discord.HTTPException:
-            await ctx.send(view=_err("Discord rejected that nickname. Try a different one."))
+            await ctx.send(**_mod_notice(
+                "Nickname Not Changed", "Discord rejected that nickname. Try a different one."))
             return
         if reset:
-            await ctx.send(view=_ok("Nickname Cleared", "My nickname has been reset."))
+            await ctx.send(**_card(
+                title="Nickname Cleared",
+                lines=[f"{_emoji('success')} **Cleared** my nickname."],
+            ))
         else:
-            await ctx.send(view=_ok("Nickname Updated", f"My nickname is now **{name.strip()}**."))
+            await ctx.send(**_card(
+                title="Nickname Updated",
+                lines=[f"{_emoji('success')} **Updated** my nickname to **{name.strip()}**."],
+            ))
 
     # ---- &commands enable / disable ----------------------------------------
     @commands.group(name="commands", aliases=["cmd"], invoke_without_command=True)
