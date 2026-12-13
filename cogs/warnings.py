@@ -20,6 +20,7 @@ from utils.modcard import (
     attachment_proofs,
     mod_notice,
     mod_result_container,
+    panel as _clone_panel,
     proof_urls,
     protected_target,
 )
@@ -30,9 +31,7 @@ NO_PINGS = discord.AllowedMentions.none()
 
 
 def _msg(text: str) -> ui.LayoutView:
-    v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=ACCENT))
-    return v
+    return _clone_panel(text)
 
 
 class Warnings(commands.Cog):
@@ -164,7 +163,7 @@ class Warnings(commands.Cog):
             f"\u2022 by <@{r['mod_id']}>\n{E.GREY_ARROW} {r['reason']}" for r in rows
         ]
         more = f"\n-# Showing the latest {len(rows)} of {total}" if total > len(rows) else ""
-        await ctx.send(view=_msg(f"## Warnings for {member.display_name} ({total})\n" + "\n".join(lines) + more),
+        await ctx.send(view=_msg(f"### Warnings for {member.display_name} ({total})\n" + "\n".join(lines) + more),
                        allowed_mentions=NO_PINGS)
 
     @commands.hybrid_command(name="delwarn", description="Delete one warning by its ID")
@@ -228,7 +227,7 @@ class Warnings(commands.Cog):
             return await ctx.send(view=_msg(f"{E.INFO} No automatic actions set. Use `warnpunish set`."))
         lines = [f"{E.GREY_ARROW} **{r['count']}** warnings \u2192 {r['action']}"
                  + (f" ({r['minutes'] or 60} min)" if r["action"] == "timeout" else "") for r in rows]
-        await ctx.send(view=_msg("## Automatic warning actions\n" + "\n".join(lines)))
+        await ctx.send(view=_msg("### Automatic warning actions\n" + "\n".join(lines)))
 
 
 async def setup(bot: commands.Bot):

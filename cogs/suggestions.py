@@ -17,6 +17,7 @@ from discord import app_commands, ui
 from discord.ext import commands
 
 from utils import emojis as E
+from utils.modcard import panel as _clone_panel
 
 DB_DIR = Path("db")
 DB_PATH = DB_DIR / "suggestions.db"
@@ -36,9 +37,7 @@ def _pe(value: str) -> discord.PartialEmoji:
 
 
 def _msg(text: str) -> ui.LayoutView:
-    v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=ACCENT))
-    return v
+    return _clone_panel(text)
 
 
 def _quote(text: str) -> str:
@@ -51,9 +50,9 @@ def _ts(iso: str) -> str:
 
 def build_card(s: aiosqlite.Row, up: int, down: int, *, title: str = "New Suggestion",
                voting: bool = True, footer: Optional[str] = None) -> ui.LayoutView:
-    c = ui.Container(accent_color=ACCENT)
+    c = ui.Container()
     c.add_item(ui.Section(
-        ui.TextDisplay(f"## {title}\n{_quote(s['text'])}"),
+        ui.TextDisplay(f"### {title}\n{_quote(s['text'])}"),
         accessory=ui.Thumbnail(s["author_avatar"]),
     ))
     c.add_item(ui.TextDisplay(

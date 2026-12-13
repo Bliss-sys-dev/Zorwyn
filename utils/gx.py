@@ -84,7 +84,7 @@ def card(title: str | None = None, body: str | None = None, footer: str | None =
     view = ui.LayoutView(timeout=None)
     c = ui.Container(accent_color=accent or BLACK)
     if title:
-        c.add_item(ui.TextDisplay(f"**{title}**"))
+        c.add_item(ui.TextDisplay(f"### {title}"))
     if body:
         if title:
             c.add_item(ui.Separator())
@@ -139,8 +139,8 @@ class Pager(ui.LayoutView):
     def _build(self):
         self.clear_items()
         chunk = self.lines[self.page * self.per:(self.page + 1) * self.per]
-        c = ui.Container(accent_color=BLACK)
-        c.add_item(ui.TextDisplay(f"**{self.title}** `[{len(self.lines)}]`"))
+        c = ui.Container()
+        c.add_item(ui.TextDisplay(f"### {self.title}\n-# {len(self.lines)} total"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay("\n".join(chunk) if chunk else "-# Nothing here yet."))
         c.add_item(ui.Separator(visible=False))
@@ -278,7 +278,7 @@ class _Confirm(ui.LayoutView):
     def __init__(self, ctx, text: str, timeout: float = 30):
         super().__init__(timeout=timeout)
         self.ctx, self.value = ctx, None
-        c = ui.Container(accent_color=BLACK)
+        c = ui.Container()
         c.add_item(ui.TextDisplay(text))
         yes = ui.Button(label="Confirm", style=discord.ButtonStyle.danger)
         no = ui.Button(label="Cancel", style=discord.ButtonStyle.secondary)

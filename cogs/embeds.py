@@ -93,7 +93,7 @@ class EmbedBuilderModal(ui.Modal, title="Personalized Layout Builder"):
         )
 
         confirm_view = ui.LayoutView()
-        confirm_container = ui.Container(accent_color=DEFAULT_ACCENT)
+        confirm_container = ui.Container()
         confirm_container.add_item(
             ui.TextDisplay(f"{ES('success')} Layout successfully created and sent!")
         )

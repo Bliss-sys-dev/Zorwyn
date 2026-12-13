@@ -557,11 +557,11 @@ class HelpView(discord.ui.LayoutView):
         self.select.callback = self._on_select
 
         zorwyn_emoji = _EMGR.get("HX_ZORWYN") or ""
-        title = f"## {zorwyn_emoji} Help Panel" if zorwyn_emoji else "## Help Panel"
+        title = f"### {zorwyn_emoji} Help Panel" if zorwyn_emoji else "### Help Panel"
         intro = f"{title}\n> Select a category from the dropdown menu below to explore my commands."
         foot  = "Use `help (command)` for details about a specific command."
 
-        container = discord.ui.Container(accent_color=EMBED_COLOR)
+        container = discord.ui.Container()
         container.add_item(discord.ui.Section(
             discord.ui.TextDisplay(intro),
             accessory=discord.ui.Thumbnail(bot.user.display_avatar.url),

@@ -5,6 +5,7 @@ import time
 import asyncio
 import traceback
 from utils.emojis import E
+from utils.modcard import panel as _clone_panel
 
 BLACK = discord.Colour(0x000000)
 
@@ -93,9 +94,9 @@ def _build_image_container(
     image_url  : str,
     requester  : discord.Member,
 ) -> discord.ui.Container:
-    container = discord.ui.Container(accent_color=BLACK)
+    container = discord.ui.Container()
     container.add_item(discord.ui.TextDisplay(
-        content=f"**{title}**\n{fmt_str}"
+        content=f"### {title}\n{fmt_str}"
     ))
 
     added_image = False
@@ -115,7 +116,7 @@ def _build_image_container(
         ))
 
     container.add_item(discord.ui.TextDisplay(
-        content=f"Requested by {requester.mention}"
+        content=f"-# Requested by {requester.mention}"
     ))
     return container
 
@@ -144,13 +145,7 @@ def _get_best_url(asset: discord.Asset) -> str:
 
 
 def _no_asset_view(title: str, message: str) -> discord.ui.LayoutView:
-    container = discord.ui.Container(accent_color=BLACK)
-    container.add_item(discord.ui.TextDisplay(content=f"**{title}**"))
-    container.add_item(discord.ui.Separator(visible=False))
-    container.add_item(discord.ui.TextDisplay(content=message))
-    view = discord.ui.LayoutView(timeout=None)
-    view.add_item(container)
-    return view
+    return _clone_panel(f"### {title}\n{message}")
 
 
 AFK_GLOBAL = 0  # guild_id used for "Global AFK" rows
@@ -162,11 +157,7 @@ def _clean_reason(text) -> str:
 
 
 def _simple_view(text: str) -> discord.ui.LayoutView:
-    container = discord.ui.Container(accent_color=BLACK)
-    container.add_item(discord.ui.TextDisplay(content=text))
-    view = discord.ui.LayoutView(timeout=None)
-    view.add_item(container)
-    return view
+    return _clone_panel(text)
 
 
 class _AfkReasonModal(discord.ui.Modal, title="AFK Reason"):
@@ -204,8 +195,8 @@ class AfkSetupView(discord.ui.LayoutView):
 
     def _build(self):
         self.clear_items()
-        c = discord.ui.Container(accent_color=BLACK)
-        c.add_item(discord.ui.TextDisplay(content=f"{E.AFK}  **Set Your AFK**"))
+        c = discord.ui.Container()
+        c.add_item(discord.ui.TextDisplay(content="### Set Your AFK"))
         c.add_item(discord.ui.Separator(visible=False))
         c.add_item(discord.ui.TextDisplay(content=(
             f"> {E['AFK_GLOBAL']}  **Global AFK** : works in every server I share with you\n"
@@ -347,8 +338,8 @@ class General(commands.Cog):
         return f"{E['AFK_GLOBAL']} Global" if gid == AFK_GLOBAL else f"{E['AFK_SERVER']} Server"
 
     def _afk_set_view(self, user, gid: int, reason: str) -> discord.ui.LayoutView:
-        container = discord.ui.Container(accent_color=BLACK)
-        container.add_item(discord.ui.TextDisplay(content=f"{E.AFK}  **AFK Set !**"))
+        container = discord.ui.Container()
+        container.add_item(discord.ui.TextDisplay(content="### AFK Set"))
         container.add_item(discord.ui.Separator(visible=False))
         container.add_item(discord.ui.TextDisplay(content=(
             f"> {E.USER}  **User   :** {user.mention}\n"
@@ -376,7 +367,7 @@ class General(commands.Cog):
             for g in removed:
                 await self._afk_clear(ctx.author.id, g)
             msg = "AFK removed." if removed else "You are not AFK."
-            return await ctx.send(view=_simple_view(f"{E.AFK}  **{msg}**"), allowed_mentions=no_mentions)
+            return await ctx.send(view=_simple_view(f"### {msg}"), allowed_mentions=no_mentions)
 
         # quick forms: `afk global <reason>` / `afk server <reason>`
         if head_l in ("global", "server"):
@@ -423,9 +414,9 @@ class General(commands.Cog):
                         f"> {E.AFK}  **{self._scope_text(g)} AFK :** `{data['reason']}`  "
                         f"{E.CLOCK} `{duration}`"
                     )
-            container = discord.ui.Container(accent_color=BLACK)
+            container = discord.ui.Container()
             container.add_item(discord.ui.TextDisplay(
-                content=f"{E.SUCCESS}  **Welcome Back, {message.author.display_name} !**"
+                content=f"### Welcome Back, {message.author.display_name}"
             ))
             container.add_item(discord.ui.Separator(visible=False))
             container.add_item(discord.ui.TextDisplay(content="\n".join(lines) or "AFK removed."))
@@ -447,8 +438,8 @@ class General(commands.Cog):
             if not data:
                 continue
             duration = _fmt_duration(int(time.time() - data["time"]))
-            container = discord.ui.Container(accent_color=BLACK)
-            container.add_item(discord.ui.TextDisplay(content=f"{E.AFK}  **User is AFK !**"))
+            container = discord.ui.Container()
+            container.add_item(discord.ui.TextDisplay(content="### User is AFK"))
             container.add_item(discord.ui.Separator(visible=False))
             container.add_item(discord.ui.TextDisplay(content=(
                 f"> {E.USER}  **User      :** {mentioned.mention}\n"
@@ -480,14 +471,14 @@ class General(commands.Cog):
         offline = total - online
 
         icon_url  = guild.icon.url if guild.icon else None
-        container = discord.ui.Container(accent_color=BLACK)
+        container = discord.ui.Container()
 
         if icon_url:
             section = discord.ui.Section(
                 accessory=discord.ui.Thumbnail(media=icon_url)
             )
             section.add_item(discord.ui.TextDisplay(
-                content=f"{E.MEMBERS}  **Member Count**"
+                content="### Member Count"
             ))
             section.add_item(discord.ui.TextDisplay(
                 content=(
@@ -499,7 +490,7 @@ class General(commands.Cog):
             container.add_item(section)
         else:
             container.add_item(discord.ui.TextDisplay(
-                content=f"{E.MEMBERS}  **Member Count**"
+                content="### Member Count"
             ))
             container.add_item(discord.ui.TextDisplay(
                 content=(
@@ -530,9 +521,9 @@ class General(commands.Cog):
         boosters     = guild.premium_subscribers
         booster_role = guild.premium_subscriber_role
 
-        container = discord.ui.Container(accent_color=BLACK)
+        container = discord.ui.Container()
         container.add_item(discord.ui.TextDisplay(
-            content=f"{E.BOOST}  **Boost Count**"
+            content="### Boost Count"
         ))
         container.add_item(discord.ui.Separator(visible=False))
         container.add_item(discord.ui.TextDisplay(
@@ -575,12 +566,12 @@ class General(commands.Cog):
         ts_full = discord.utils.format_dt(joined, style="F")
         ts_rel  = discord.utils.format_dt(joined, style="R")
 
-        container = discord.ui.Container(accent_color=BLACK)
+        container = discord.ui.Container()
         section   = discord.ui.Section(
             accessory=discord.ui.Thumbnail(media=member.display_avatar.url)
         )
         section.add_item(discord.ui.TextDisplay(
-            content=f"{E.JOINED}  **Joined At**"
+            content="### Joined At"
         ))
         section.add_item(discord.ui.TextDisplay(
             content=(
@@ -889,9 +880,9 @@ class General(commands.Cog):
         support = self.bot.SUPPORT_SERVER
         website = self.bot.WEBSITE
 
-        container = discord.ui.Container(accent_color=BLACK)
+        container = discord.ui.Container()
         container.add_item(discord.ui.TextDisplay(
-            content=f"**Invite {self.bot.BOT_NAME} !**"
+            content=f"### Invite {self.bot.BOT_NAME}"
         ))
         container.add_item(discord.ui.Separator(visible=False))
         container.add_item(discord.ui.TextDisplay(
@@ -927,14 +918,14 @@ class General(commands.Cog):
         guilds      = len(self.bot.guilds)
         total_users = sum(g.member_count for g in self.bot.guilds)
 
-        container = discord.ui.Container(accent_color=BLACK)
+        container = discord.ui.Container()
         section   = discord.ui.Section(
             accessory=discord.ui.Thumbnail(
                 media=self.bot.user.display_avatar.url
             )
         )
         section.add_item(discord.ui.TextDisplay(
-            content=f"**{self.bot.BOT_NAME}'s Users !**"
+            content=f"### {self.bot.BOT_NAME}'s Users"
         ))
         section.add_item(discord.ui.TextDisplay(
             content=(

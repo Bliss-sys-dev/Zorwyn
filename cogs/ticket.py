@@ -153,7 +153,7 @@ async def _get_or_create_category(
 
 def quick_view(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    c = ui.Container(accent_color=BLACK)
+    c = ui.Container()
     c.add_item(ui.TextDisplay(content=text))
     v.add_item(c)
     return v
@@ -292,9 +292,9 @@ def build_public_panel(bot, panel: dict, panel_id: str) -> ui.LayoutView:
     ui_mode  = panel.get("ui_mode", "dropdown")
 
     view      = ui.LayoutView(timeout=None)
-    container = ui.Container(accent_color=BLACK)
+    container = ui.Container()
 
-    container.add_item(ui.TextDisplay(content=f"{S_FAVOURITE}  **{panel['title']}**"))
+    container.add_item(ui.TextDisplay(content=f"### {panel['title']}"))
     container.add_item(ui.Separator())
     container.add_item(ui.TextDisplay(content=panel["description"]))
 
@@ -377,9 +377,9 @@ def build_main_panel(cog, guild: discord.Guild, gd: dict, panel_id: str) -> ui.L
     all_panels  = gd.get("panels", {})
 
     view      = ui.LayoutView(timeout=600)
-    container = ui.Container(accent_color=BLACK)
+    container = ui.Container()
 
-    container.add_item(ui.TextDisplay(content=f"{S_FILTER}  **Ticket Panel — {panel['name']}**"))
+    container.add_item(ui.TextDisplay(content=f"### Ticket Panel — {panel['name']}"))
     container.add_item(ui.Separator())
     container.add_item(ui.TextDisplay(content=(
         f"{S_DOT}  **Status:** {'`✓ Active`' if panel['enabled'] else '`✗ Disabled`'}\n"
@@ -441,8 +441,8 @@ def build_panel_list_view(cog, guild: discord.Guild, gd: dict, viewer_id: int | 
     panels = gd.get("panels", {})
 
     view      = ui.LayoutView(timeout=600)
-    container = ui.Container(accent_color=BLACK)
-    container.add_item(ui.TextDisplay(content=f"{S_FILTER}  **Ticket Panels** ({len(panels)} panels)"))
+    container = ui.Container()
+    container.add_item(ui.TextDisplay(content=f"### Ticket Panels\n-# {len(panels)} panels"))
     container.add_item(ui.Separator())
 
     if not panels:
@@ -490,8 +490,8 @@ def build_category_panel(cog, gd: dict, panel_id: str) -> ui.LayoutView:
     cats  = panel.get("categories", [])
 
     view      = ui.LayoutView(timeout=600)
-    container = ui.Container(accent_color=BLACK)
-    container.add_item(ui.TextDisplay(content=f"{S_PLAYLIST}  **Categories** ({len(cats)}/25) — {panel['name']}"))
+    container = ui.Container()
+    container.add_item(ui.TextDisplay(content=f"### Categories\n-# {len(cats)}/25 · {panel['name']}"))
     container.add_item(ui.Separator())
 
     if not cats:
@@ -550,8 +550,8 @@ class SendPanelPickerView(ui.LayoutView):
         self._build()
 
     def _build(self):
-        c = ui.Container(accent_color=BLACK)
-        c.add_item(ui.TextDisplay(content=f"## {S_INFO}  Send Panel"))
+        c = ui.Container()
+        c.add_item(ui.TextDisplay(content="### Send Panel"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(content="Select the channel where you want to send this ticket panel."))
         c.add_item(ui.Separator(visible=False))
@@ -720,8 +720,8 @@ async def _do_close_ticket(cog, channel: discord.TextChannel, closer: discord.Me
         print(f"[ticket close] rename/move failed: {e}")
 
     v = ui.LayoutView(timeout=None)
-    c = ui.Container(accent_color=BLACK)
-    c.add_item(ui.TextDisplay(content="## Ticket Closed"))
+    c = ui.Container()
+    c.add_item(ui.TextDisplay(content="### Ticket Closed"))
     c.add_item(ui.Separator())
     c.add_item(ui.TextDisplay(content=(
         f"> **Creator   :** <@{ticket['creatorId']}>\n"
@@ -921,8 +921,8 @@ async def _send_ticket_welcome(cog, channel: discord.TextChannel, ticket: dict, 
     welcome_title = "Ticket Reopened" if reopen else (cat_get(cat_cfg, "welcomeTitle") or "Welcome to Your Ticket")
 
     v = ui.LayoutView(timeout=None)
-    c = ui.Container(accent_color=BLACK)
-    c.add_item(ui.TextDisplay(content=f"**{welcome_title}**"))
+    c = ui.Container()
+    c.add_item(ui.TextDisplay(content=f"### {welcome_title}"))
     c.add_item(ui.Separator())
     c.add_item(ui.TextDisplay(content=(
         f"**Ticket ID:** `#{t_num:04d}`\n"
@@ -1154,9 +1154,9 @@ class CategoryEditorView(ui.LayoutView):
     # ── page router ───────────────────────────────────────────────────────
     def _build(self):
         data, panel, cat = self._load()
-        c = ui.Container(accent_color=BLACK)
+        c = ui.Container()
         if cat is None:
-            c.add_item(ui.TextDisplay(content="**This category no longer exists.**"))
+            c.add_item(ui.TextDisplay(content="### Category Missing"))
             c.add_item(self._row(self._btn("⟵ Back", self._on_back)))
             self.add_item(c)
             return
@@ -1177,7 +1177,7 @@ class CategoryEditorView(ui.LayoutView):
         open_id = cat_get(cat, "openCategoryId")
         log_id  = cat_get(cat, "logChannel")
         cmax    = cat_get(cat, "maxTickets")
-        c.add_item(ui.TextDisplay(content=f"## {cat.get('emoji', '🎫')}  Edit Category — {cat['name']}"))
+        c.add_item(ui.TextDisplay(content=f"### Edit Category — {cat['name']}"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(content=(
             f"{S_DOT}  **Panel:** {panel.get('name', self.panel_id)}\n"
@@ -1234,7 +1234,7 @@ class CategoryEditorView(ui.LayoutView):
 
     # ── sub pages ─────────────────────────────────────────────────────────
     def _sub_header(self, c: ui.Container, cat: dict, title: str, blurb: str):
-        c.add_item(ui.TextDisplay(content=f"## {cat.get('emoji', '🎫')}  {title} — {cat['name']}"))
+        c.add_item(ui.TextDisplay(content=f"### {title} — {cat['name']}"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(content=blurb))
         c.add_item(ui.Separator(visible=False))
@@ -2127,7 +2127,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
             try:
                 tpl     = panel.get("ticketMessage", "Welcome {user}!")
                 gd_msg  = tpl.replace("{user}", user.mention)
-                await new_ch.send(content=f"## Ticket `#{t_num:04d}` — {cat_name}\n\n{gd_msg}")
+                await new_ch.send(content=f"### Ticket `#{t_num:04d}` — {cat_name}\n\n{gd_msg}")
             except Exception:
                 _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
 
@@ -2137,8 +2137,8 @@ class TicketCog(commands.Cog, name="Ticket System"):
             if log_ch:
                 try:
                     lv = ui.LayoutView(timeout=None)
-                    lc = ui.Container(accent_color=BLACK)
-                    lc.add_item(ui.TextDisplay(content="## Ticket Created"))
+                    lc = ui.Container()
+                    lc.add_item(ui.TextDisplay(content="### Ticket Created"))
                     lc.add_item(ui.Separator())
                     lc.add_item(ui.TextDisplay(content=(
                         f"> **Creator    :** {user.mention}\n"

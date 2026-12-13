@@ -12,6 +12,7 @@ from discord import ui
 from discord.ext import commands
 
 from vision.emojis import E as _EMGR, partial as _EMOJI_PARTIAL
+from utils.modcard import card as _clone_card, notice as _clone_notice
 from utils.welcome_card import render_welcome_card
 
 
@@ -282,11 +283,8 @@ def _resolve_vars(template: str, member: discord.Member, extras: dict | None = N
 # small views
 # --------------------------------------------------------------------------- #
 def _msg_view(icon: str, text: str) -> ui.LayoutView:
-    view = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES(icon)} {text}"))
-    view.add_item(c)
-    return view
+    kind = {"success": "success", "error": "error"}.get(icon, "info")
+    return _clone_notice(kind, text)["view"]
 
 
 def _error_view(text: str) -> ui.LayoutView:
@@ -298,13 +296,7 @@ def _success_view(text: str) -> ui.LayoutView:
 
 
 def _info_view(title: str, body: str) -> ui.LayoutView:
-    view = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('info')} **{title}**"))
-    c.add_item(ui.Separator())
-    c.add_item(ui.TextDisplay(body))
-    view.add_item(c)
-    return view
+    return _clone_card(title=title, lines=body)["view"]
 
 
 def _on_off(value) -> str:
@@ -336,8 +328,8 @@ def _status_text(cfg: dict | None, guild: discord.Guild) -> str:
 
 def _config_view(cfg: dict | None, guild: discord.Guild, prefix: str) -> ui.LayoutView:
     view = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('settings')} **Welcome Configuration**"))
+    c = ui.Container()
+    c.add_item(ui.TextDisplay("### Welcome Configuration"))
     c.add_item(ui.Separator())
 
     if not cfg or not cfg.get("channel_id"):
@@ -384,8 +376,8 @@ def _config_view(cfg: dict | None, guild: discord.Guild, prefix: str) -> ui.Layo
 
 def _variables_view() -> ui.LayoutView:
     view = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('info')} **Available Variables**"))
+    c = ui.Container()
+    c.add_item(ui.TextDisplay("### Available Variables"))
     c.add_item(ui.Separator())
     c.add_item(ui.TextDisplay(
         "Use these in any text field (message, title, description, content, thumbnail, image):\n\n"
@@ -711,8 +703,8 @@ class ButtonsPanel(_OwnedView):
         cfg = await get_config(self.guild.id) or {}
         buttons = get_buttons(cfg)
         self.clear_items()
-        c = ui.Container(accent_color=DEFAULT_ACCENT)
-        c.add_item(ui.TextDisplay(f"{ES('settings')} **Welcome Buttons**  `{len(buttons)}/{MAX_BUTTONS}`"))
+        c = ui.Container()
+        c.add_item(ui.TextDisplay(f"### Welcome Buttons\n-# {len(buttons)}/{MAX_BUTTONS}"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(
             "\n".join(f"`{i}.` [{b['label']}]({b['url']})" for i, b in enumerate(buttons, 1))
@@ -787,8 +779,8 @@ class WelcomePanel(_OwnedView):
         n_buttons = len(get_buttons(cfg))
 
         self.clear_items()
-        c = ui.Container(accent_color=DEFAULT_ACCENT)
-        c.add_item(ui.TextDisplay(f"{ES('settings')} **Welcome Setup**"))
+        c = ui.Container()
+        c.add_item(ui.TextDisplay("### Welcome Setup"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(_status_text(cfg, self.guild)))
         c.add_item(ui.Separator())
@@ -1293,9 +1285,10 @@ class Welcomer(commands.Cog):
         await set_config(ctx.guild.id, **PRESETS[key]["fields"])
 
         view = ui.LayoutView(timeout=120)
-        c = ui.Container(accent_color=DEFAULT_ACCENT)
+        c = ui.Container(accent_color=discord.Colour(0xBAFFE5))
         c.add_item(ui.TextDisplay(
-            f"{ES('success')} Preset **{PRESETS[key]['name']}** applied. See it with `{ctx.prefix}greet preview`."))
+            f"### Preset Applied\n{ES('success')} **{PRESETS[key]['name']}** is now live. "
+            f"Preview it with `{ctx.prefix}greet preview`."))
         undo = ui.Button(label="Undo", style=discord.ButtonStyle.secondary)
 
         async def on_undo(interaction: discord.Interaction):
@@ -1377,8 +1370,8 @@ class Welcomer(commands.Cog):
             return await ctx.send(view=_error_view("Welcome is not configured."))
 
         view = ui.LayoutView(timeout=60)
-        c = ui.Container(accent_color=DEFAULT_ACCENT)
-        c.add_item(ui.TextDisplay(f"{ES('error')} **Reset welcome?**"))
+        c = ui.Container(accent_color=discord.Colour(0xFFA7A7))
+        c.add_item(ui.TextDisplay("### Reset Welcome?"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(
             "This deletes **all** welcome settings.\n"

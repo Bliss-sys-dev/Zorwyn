@@ -48,7 +48,7 @@ def _dur(seconds: int) -> str:
 
 def _msg(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=ACCENT))
+    v.add_item(ui.Container(ui.TextDisplay(text)))
     return v
 
 
@@ -236,8 +236,8 @@ class Activity(commands.Cog):
         net = ev["j"] - ev["l"]
 
         file = await self._chart(labels, values, f"Messages per day \u2022 last {days} day{'s' if days != 1 else ''}")
-        c = ui.Container(accent_color=ACCENT)
-        head = ui.TextDisplay(f"## {discord.utils.escape_markdown(g.name)} \u2014 Server Stats\n-# Last {days} day{'s' if days != 1 else ''} (UTC)")
+        c = ui.Container()
+        head = ui.TextDisplay(f"### {discord.utils.escape_markdown(g.name)} \u2014 Server Stats\n-# Last {days} day{'s' if days != 1 else ''} (UTC)")
         c.add_item(ui.Section(head, accessory=ui.Thumbnail(g.icon.url)) if g.icon else head)
         c.add_item(ui.Separator(visible=True))
         c.add_item(ui.TextDisplay(
@@ -291,9 +291,9 @@ class Activity(commands.Cog):
         created = f"<t:{int(member.created_at.timestamp())}:R>"
 
         file = await self._chart(labels, values, f"{member.display_name} \u2022 messages per day \u2022 last {days}d")
-        c = ui.Container(accent_color=ACCENT)
+        c = ui.Container()
         c.add_item(ui.Section(
-            ui.TextDisplay(f"## {discord.utils.escape_markdown(member.display_name)} \u2014 User Stats\n-# Last {days} day{'s' if days != 1 else ''} (UTC)"),
+            ui.TextDisplay(f"### {discord.utils.escape_markdown(member.display_name)} \u2014 User Stats\n-# Last {days} day{'s' if days != 1 else ''} (UTC)"),
             accessory=ui.Thumbnail(member.display_avatar.replace(size=128).url)))
         c.add_item(ui.Separator(visible=True))
         c.add_item(ui.TextDisplay(

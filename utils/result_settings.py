@@ -142,8 +142,8 @@ class ResultSettingsView(ui.LayoutView):
     def _build(self):
         self.clear_items()
         info = _LABELS[self.kind]
-        c = ui.Container(accent_color=ACCENT)
-        c.add_item(ui.TextDisplay(content=f"## {info['title']}"))
+        c = ui.Container()
+        c.add_item(ui.TextDisplay(content=f"### {info['title']}"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(content=(
             f"Choose where **{info['noun']}** are posted.\n\n"
@@ -186,8 +186,7 @@ class ResultSettingsView(ui.LayoutView):
     async def _check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.author_id:
             v = ui.LayoutView(timeout=None)
-            v.add_item(ui.Container(ui.TextDisplay("Only the person who opened this can change it!"),
-                                    accent_color=ACCENT))
+            v.add_item(ui.Container(ui.TextDisplay("Only the person who opened this can change it!")))
             await interaction.response.send_message(view=v, ephemeral=True)
             return False
         return True
@@ -215,8 +214,7 @@ class ResultSettingsView(ui.LayoutView):
             return
         self.stop()
         v = ui.LayoutView(timeout=None)
-        v.add_item(ui.Container(ui.TextDisplay(f"**{_LABELS[self.kind]['title']}** saved.\n{self._status()}"),
-                                accent_color=ACCENT))
+        v.add_item(ui.Container(ui.TextDisplay(f"**{_LABELS[self.kind]['title']}** saved.\n{self._status()}")))
         await interaction.response.edit_message(view=v)
 
     async def on_timeout(self):

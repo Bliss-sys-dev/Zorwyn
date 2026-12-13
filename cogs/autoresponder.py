@@ -1,5 +1,6 @@
 import logging as _logging
 import discord
+from utils.modcard import notice as _clone_notice
 from discord.ext import commands
 from discord import ui
 import time
@@ -45,17 +46,15 @@ async def init_db():
 
 
 def _err(t):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('error')} {t}")); v.add_item(c); return v
+    return _clone_notice("error", t)["view"]
 
 def _ok(t):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('success')} {t}")); v.add_item(c); return v
+    return _clone_notice("success", t)["view"]
 
 
 def _list_view(triggers, prefix):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('reply')} **Autoresponses [{len(triggers)}]**"))
+    v = ui.LayoutView(); c = ui.Container()
+    c.add_item(ui.TextDisplay(f"### Autoresponses\n-# {len(triggers)} configured"))
     c.add_item(ui.Separator())
     if not triggers:
         c.add_item(ui.TextDisplay(f"-# No autoresponses set. Use `{prefix}ar add <trigger> | <response>`"))
@@ -139,7 +138,7 @@ class Autoresponder(commands.Cog):
                 return
         except Exception:
             _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
-        v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
+        v = ui.LayoutView(); c = ui.Container()
         c.add_item(ui.TextDisplay(f"{ES('info')} **Autoresponder Commands**"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(

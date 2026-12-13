@@ -59,13 +59,13 @@ class UserInfo(commands.Cog):
         if p.ban_members        : key_perms.append("Ban Members")
         perm_str = ", ".join(key_perms) if key_perms else "None"
 
-        container = discord.ui.Container(accent_color=BLACK)
+        container = discord.ui.Container()
 
         section = discord.ui.Section(
             accessory=discord.ui.Thumbnail(media=av_url)
         )
         section.add_item(discord.ui.TextDisplay(
-            content=f"{E.USER}  **{member.display_name}'s Info**"
+            content=f"### {member.display_name}'s Info"
         ))
         section.add_item(discord.ui.TextDisplay(
             content=(
@@ -78,7 +78,7 @@ class UserInfo(commands.Cog):
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.CALENDAR} Dates**"
+            content="### Dates"
         ))
         container.add_item(discord.ui.TextDisplay(
             content=(
@@ -89,7 +89,7 @@ class UserInfo(commands.Cog):
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.INFO} Status & Badges**"
+            content="### Status & Badges"
         ))
         container.add_item(discord.ui.TextDisplay(
             content=(
@@ -101,7 +101,7 @@ class UserInfo(commands.Cog):
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.ROLE} Roles [{len(roles)}]**"
+            content=f"### Roles\n-# {len(roles)} total"
         ))
         container.add_item(discord.ui.TextDisplay(
             content=role_str or "None"
@@ -109,14 +109,14 @@ class UserInfo(commands.Cog):
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.SHIELD} Key Permissions**"
+            content="### Key Permissions"
         ))
         container.add_item(discord.ui.TextDisplay(content=perm_str))
         container.add_item(discord.ui.Separator())
 
         ts = discord.utils.format_dt(ctx.message.created_at, style="f")
         container.add_item(discord.ui.TextDisplay(
-            content=f"Requested by {ctx.author.mention} | {ts}"
+            content=f"-# Requested by {ctx.author.mention} · {ts}"
         ))
 
         view = discord.ui.LayoutView(timeout=None)

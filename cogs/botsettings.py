@@ -28,6 +28,7 @@ from vision.emojis import E as _E
 from utils.config import OWNER_IDS
 from utils.errors import HandledCheckFailure
 from utils.modcard import card as _card, emoji as _emoji, mod_notice as _mod_notice
+from utils.modcard import notice as _clone_notice, panel as _clone_panel
 
 log = logging.getLogger(__name__)
 
@@ -55,15 +56,13 @@ def _e(key: str) -> str:
         return "•"
 
 def _view(text: str) -> ui.LayoutView:
-    v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=ACCENT))
-    return v
+    return _clone_panel(text)
 
 def _ok(title: str, body: str = "") -> ui.LayoutView:
-    return _view(f"### {_e('SUCCESS')} {title}" + (f"\n{body}" if body else ""))
+    return _card(title=title, lines=body or None, kind="success")["view"]
 
 def _err(text: str) -> ui.LayoutView:
-    return _view(f"{_e('ERROR')} {text}")
+    return _clone_notice("error", text)["view"]
 
 def _hex_to_colour(raw: str) -> Optional[discord.Colour]:
     raw = raw.strip().lstrip("#")
@@ -184,15 +183,15 @@ class _ResetConfirmView(ui.LayoutView):
         yes.callback = self._yes
         no.callback  = self._no
         self.add_item(ui.Container(
+            ui.TextDisplay("### Reset All Settings"),
             ui.TextDisplay(
-                f"### {_e('WARNING')} Reset all server settings?\n"
                 "This clears the custom prefix, language, embed color, bot nickname "
                 "and all disabled commands for this server.\n"
                 "**This cannot be undone.**"
             ),
             ui.Separator(),
             ui.ActionRow(yes, no),
-            accent_color=ACCENT,
+            accent_color=discord.Colour(0xFFDAA1),
         ))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:

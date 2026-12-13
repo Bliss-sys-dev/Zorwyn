@@ -172,6 +172,39 @@ def card(
     return {"view": _layout(container), "allowed_mentions": NO_MENTIONS}
 
 
+_TITLE_LINE = re.compile(r"^\*\*(.+?)\*\*$")
+
+
+def panel(text, *, kind: str = "base", thumbnail: str = None) -> ui.LayoutView:
+    """Clone ``ui.card`` for free-form markdown text.
+
+    A leading ``**Title**`` line is promoted to the Clone ``### Title`` heading;
+    everything else is kept verbatim. Neutral panels carry no stripe, while
+    ``kind`` adds the pastel event stripe. Returns the ``LayoutView`` so the
+    dozens of local ``_view(text)`` helpers can keep returning a view.
+    """
+    text = "" if text is None else str(text)
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        match = _TITLE_LINE.match(stripped)
+        if match:
+            lines[i] = f"### {match.group(1)}"
+        break
+
+    body = "\n".join(lines).strip("\n")
+    container = _box(kind)
+    if thumbnail:
+        section = ui.Section(accessory=ui.Thumbnail(media=thumbnail))
+        section.add_item(ui.TextDisplay(content=body))
+        container.add_item(section)
+    else:
+        container.add_item(ui.TextDisplay(content=body))
+    return _layout(container)
+
+
 # ── chanTools.js ─────────────────────────────────────────────────────────
 def action_card(
     *,

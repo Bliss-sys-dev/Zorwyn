@@ -14,6 +14,7 @@ import asyncio
 
 import aiosqlite
 import discord
+from utils.modcard import panel as _clone_panel
 from discord import ui
 from discord.ext import commands
 
@@ -41,7 +42,7 @@ LOG_CHANNELS: dict[str, tuple[str, list[str]]] = {
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=ACCENT))
+    v.add_item(_clone_panel(text))
     return v
 
 
@@ -194,7 +195,7 @@ class ServerSetup(commands.Cog):
         confirm = _Confirm(ctx.author.id)
         prompt = await ctx.send(
             content=(
-                f"## ⚙️ {BOT_NAME} Quick Setup\nThis will:\n"
+                f"### ⚙️ {BOT_NAME} Quick Setup\nThis will:\n"
                 f"• Create a private category **{BOT_NAME.upper()} SERVER LOGS** with {len(LOG_CHANNELS)} channels\n"
                 f"• Connect every log type to its channel\n"
                 f"• Turn **Antinuke** on (balanced preset)\n"
@@ -246,7 +247,7 @@ class ServerSetup(commands.Cog):
 
         mapping = "\n".join(f"{c.mention}  -  {LOG_CHANNELS[n][0]}" for n, c in chans.items())
         text = (
-            f"## ✅ Setup complete\n{mapping}\n\n" + "\n".join(steps)
+            f"### ✅ Setup complete\n{mapping}\n\n" + "\n".join(steps)
             + (("\n\n" + "\n".join(warnings)) if warnings else "")
             + f"\n\n-# Tip: move my role to the **top** of the role list so Antinuke and AutoMod can act on everyone. "
               f"Run `{ctx.clean_prefix}antinuke` / `{ctx.clean_prefix}automod` to fine-tune."

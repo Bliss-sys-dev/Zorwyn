@@ -23,14 +23,14 @@ class ChannelInfo(commands.Cog):
 
         ow_count = len(channel.overwrites)
 
-        container = discord.ui.Container(accent_color=BLACK)
+        container = discord.ui.Container()
         container.add_item(discord.ui.TextDisplay(
-            content=f"{E.CHANNEL}  **#{channel.name}'s Info**"
+            content=f"### #{channel.name}'s Info"
         ))
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.INFO} About Channel**"
+            content="### About Channel"
         ))
         container.add_item(discord.ui.TextDisplay(
             content=(
@@ -50,7 +50,7 @@ class ChannelInfo(commands.Cog):
 
         ts = discord.utils.format_dt(ctx.message.created_at, style="f")
         container.add_item(discord.ui.TextDisplay(
-            content=f"Requested by {ctx.author.mention} | {ts}"
+            content=f"-# Requested by {ctx.author.mention} · {ts}"
         ))
 
         view = discord.ui.LayoutView(timeout=None)

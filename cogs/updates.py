@@ -20,6 +20,7 @@ from typing import Optional
 
 import aiosqlite
 import discord
+from utils.modcard import panel as _clone_panel
 from discord import ui
 from discord.ext import commands
 
@@ -34,12 +35,12 @@ DEFAULT_CHANNEL_ID = getattr(_cfg, "UPDATES_CHANNEL_ID", None)
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=ACCENT))
+    v.add_item(_clone_panel(text))
     return v
 
 
 def _update_view(title: str, version: str, body: str, author: discord.abc.User) -> ui.LayoutView:
-    head = f"## {title}" + (f"  \u2022  `{version}`" if version else "")
+    head = f"### {title}" + (f"  \u2022  `{version}`" if version else "")
     ts = int(datetime.now(timezone.utc).timestamp())
     v = ui.LayoutView(timeout=None)
     v.add_item(ui.Container(
@@ -48,7 +49,6 @@ def _update_view(title: str, version: str, body: str, author: discord.abc.User) 
         ui.TextDisplay(body[:3000]),
         ui.Separator(visible=False),
         ui.TextDisplay(f"-# Posted by {author.display_name} \u2022 <t:{ts}:F>"),
-        accent_color=ACCENT,
     ))
     return v
 
@@ -81,8 +81,7 @@ class _WritePanel(ui.LayoutView):
         self.add_item(ui.Container(
             ui.TextDisplay(f"### Bot Updates\n-# Posts to {channel_text}"),
             ui.Separator(),
-            ui.ActionRow(btn),
-            accent_color=ACCENT))
+            ui.ActionRow(btn)))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.author_id:

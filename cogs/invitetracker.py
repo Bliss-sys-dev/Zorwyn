@@ -32,6 +32,7 @@ import aiosqlite
 import discord
 from discord import ui
 from discord.ext import commands
+from utils.modcard import notice as _clone_notice
 
 from vision.emojis import E as _EMGR
 
@@ -268,25 +269,25 @@ async def get_stats(db: aiosqlite.Connection, gid: int, uid: int) -> dict:
 
 def _msg_view(emoji_key: str, text: str) -> ui.LayoutView:
     v = ui.LayoutView()
-    c = ui.Container(accent_color=BLACK)
+    c = ui.Container()
     c.add_item(ui.TextDisplay(f"{ES(emoji_key)} {text}"))
     v.add_item(c)
     return v
 
 
 def _ok(text: str) -> ui.LayoutView:
-    return _msg_view("SUCCESS", text)
+    return _clone_notice("success", text)["view"]
 
 
 def _err(text: str) -> ui.LayoutView:
-    return _msg_view("ERROR", text)
+    return _clone_notice("error", text)["view"]
 
 
 def _card(title: str, lines: list[str], member: discord.abc.User | None = None,
           footer: str | None = None) -> ui.LayoutView:
     v = ui.LayoutView()
-    c = ui.Container(accent_color=BLACK)
-    head = ui.TextDisplay(f"{ES('INVITE')} **{title}**")
+    c = ui.Container()
+    head = ui.TextDisplay(f"### {title}")
     if member is not None and getattr(member, "display_avatar", None):
         c.add_item(ui.Section(head, accessory=ui.Thumbnail(
             media=discord.UnfurledMediaItem(url=member.display_avatar.url))))
@@ -323,8 +324,8 @@ class _Pager(ui.LayoutView):
 
     def _build(self) -> None:
         self.clear_items()
-        c = ui.Container(accent_color=BLACK)
-        c.add_item(ui.TextDisplay(f"{ES('INVITE')} **{self.title}**"))
+        c = ui.Container()
+        c.add_item(ui.TextDisplay(f"### {self.title}"))
         c.add_item(ui.Separator())
         if not self.lines:
             c.add_item(ui.TextDisplay(f"-# {self.empty}"))
@@ -433,8 +434,8 @@ class InviteSetupView(ui.LayoutView):
         self.clear_items()
         s = self.settings
         ch = self.guild.get_channel(s["log_channel"]) if s["log_channel"] else None
-        c = ui.Container(accent_color=BLACK)
-        c.add_item(ui.TextDisplay(f"## {ES('INVITE')} Invite Tracker Setup"))
+        c = ui.Container()
+        c.add_item(ui.TextDisplay(f"### {ES('INVITE')} Invite Tracker Setup"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(
             f"{ES('DOT')} **Tracking:** `{'on' if s['enabled'] else 'off'}`\n"
@@ -523,7 +524,7 @@ class InviteSetupView(ui.LayoutView):
         text = render_template(msg, **join_vars(
             me, self.guild, self.guild.me.id, self.guild.me.name, "abc123", 5, False))
         v = ui.LayoutView()
-        v.add_item(ui.Container(ui.TextDisplay(text[:3900]), accent_color=BLACK))
+        v.add_item(ui.Container(ui.TextDisplay(text[:3900])))
         await interaction.response.send_message(view=v, ephemeral=True, allowed_mentions=NO_PING)
 
     async def _on_close(self, interaction: discord.Interaction):
@@ -715,7 +716,7 @@ class InviteTracker(commands.Cog):
             text = render_template(s["welcome_msg"], **join_vars(
                 member, guild, inviter_id, inviter_name, code, st["total"], bool(fake), kind))
             v = ui.LayoutView()
-            c = ui.Container(accent_color=BLACK)
+            c = ui.Container()
             c.add_item(ui.TextDisplay(text[:3900]))
             v.add_item(c)
             await self._send(guild, v)
@@ -885,12 +886,11 @@ class InviteTracker(commands.Cog):
         preview = render_template(text, **join_vars(
             ctx.author, ctx.guild, ctx.me.id, ctx.me.name, "abc123", 5, False))
         v = _ok("Join message saved. Preview:")
-        c = ui.Container(accent_color=BLACK)
+        c = ui.Container()
         c.add_item(ui.TextDisplay(preview))
         v.add_item(c)
         v.add_item(ui.Container(ui.TextDisplay(
-            f"-# More: `{ctx.clean_prefix}invitetracker variables`"),
-            accent_color=BLACK))
+            f"-# More: `{ctx.clean_prefix}invitetracker variables`")))
         await ctx.send(view=v, allowed_mentions=NO_PING)
 
     @invitetracker.command(name="minage", aliases=["fakeage"])

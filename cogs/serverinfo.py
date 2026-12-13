@@ -67,25 +67,25 @@ class ServerInfo(commands.Cog):
 
         icon_url = guild.icon.url if guild.icon else None
 
-        container = discord.ui.Container(accent_color=BLACK)
+        container = discord.ui.Container()
 
         if icon_url:
             section = discord.ui.Section(
                 accessory=discord.ui.Thumbnail(media=icon_url)
             )
             section.add_item(discord.ui.TextDisplay(
-                content=f"{E.SERVER}  **{guild.name}'s Info**"
+                content=f"### {guild.name}'s Info"
             ))
             container.add_item(section)
         else:
             container.add_item(discord.ui.TextDisplay(
-                content=f"{E.SERVER}  **{guild.name}'s Info**"
+                content=f"### {guild.name}'s Info"
             ))
 
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.INFO} About Server**"
+            content="### About Server"
         ))
         container.add_item(discord.ui.TextDisplay(
             content=(
@@ -99,7 +99,7 @@ class ServerInfo(commands.Cog):
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.SHIELD} Extras**"
+            content="### Extras"
         ))
         container.add_item(discord.ui.TextDisplay(
             content=(
@@ -111,13 +111,13 @@ class ServerInfo(commands.Cog):
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.GLOBE} Features**"
+            content="### Features"
         ))
         container.add_item(discord.ui.TextDisplay(content=feat_str))
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.MEMBERS} Members**"
+            content="### Members"
         ))
         container.add_item(discord.ui.TextDisplay(
             content=(
@@ -129,7 +129,7 @@ class ServerInfo(commands.Cog):
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.CHANNEL} Channels**"
+            content="### Channels"
         ))
         container.add_item(discord.ui.TextDisplay(
             content=(

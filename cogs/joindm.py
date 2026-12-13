@@ -26,6 +26,7 @@ from typing import Optional
 
 import aiosqlite
 import discord
+from utils.modcard import panel as _clone_panel
 from discord import ui
 from discord.ext import commands
 
@@ -62,7 +63,7 @@ def _render(text: str, member: discord.Member) -> str:
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(emojify(text)), accent_color=ACCENT))
+    v.add_item(_clone_panel(emojify(text)))
     return v
 
 
@@ -72,7 +73,7 @@ def _dm_view(cfg: dict, member: discord.Member) -> ui.LayoutView:
     title = _render(cfg["title"] or DEFAULT_TITLE, member)
     body = _render(cfg["message"] or DEFAULT_MESSAGE, member)
     head = ui.TextDisplay(f"### {title}")
-    box = ui.Container(accent_color=ACCENT)
+    box = ui.Container()
     if g.icon:
         box.add_item(ui.Section(head, accessory=ui.Thumbnail(g.icon.url)))
     else:
@@ -190,7 +191,7 @@ class JoinDM(commands.Cog):
         title = c["title"] or DEFAULT_TITLE
         msg = c["message"] or DEFAULT_MESSAGE
         v = ui.LayoutView(timeout=None)
-        box = ui.Container(accent_color=ACCENT)
+        box = ui.Container()
         box.add_item(ui.TextDisplay("### Join DM"))
         box.add_item(ui.Separator())
         box.add_item(ui.TextDisplay(

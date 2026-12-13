@@ -35,9 +35,9 @@ class ListPaginatorView(ui.LayoutView):
         end        = start + ITEMS_PER_PAGE
         page_items = self.items[start:end]
 
-        container = ui.Container(accent_color=BLACK)
+        container = ui.Container()
         container.add_item(ui.TextDisplay(
-            content=f"{E.LIST}  **{self.title} [{len(self.items)}]**"
+            content=f"### {self.title}\n-# {len(self.items)} items"
         ))
 
         if self.header:
@@ -54,7 +54,7 @@ class ListPaginatorView(ui.LayoutView):
 
         container.add_item(ui.TextDisplay(
             content=(
-                f"Page `{self.page + 1}/{total}` | "
+                f"-# Page `{self.page + 1}/{total}` · "
                 f"Requested by {self.ctx.author.mention}"
             )
         ))
@@ -166,9 +166,9 @@ class RoleListView(ui.LayoutView):
         start      = self.page * ITEMS_PER_PAGE
         page_roles = self.roles[start : start + ITEMS_PER_PAGE]
 
-        container = ui.Container(accent_color=BLACK)
+        container = ui.Container()
         container.add_item(ui.TextDisplay(
-            content=f"{E.LIST}  **Role's list [{len(self.roles)}]**"
+            content=f"### Role's List\n-# {len(self.roles)} roles"
         ))
         container.add_item(ui.Separator())
 
@@ -185,7 +185,7 @@ class RoleListView(ui.LayoutView):
 
         container.add_item(ui.TextDisplay(
             content=(
-                f"Page `{self.page + 1}/{total}` | "
+                f"-# Page `{self.page + 1}/{total}` · "
                 f"Requested by {self.ctx.author.mention}"
             )
         ))

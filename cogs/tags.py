@@ -16,6 +16,7 @@ from pathlib import Path
 import aiosqlite
 from utils.ttl_cache import TTLCache
 import discord
+from utils.modcard import panel as _clone_panel
 from discord import ui
 from discord.ext import commands
 
@@ -27,7 +28,7 @@ OK, BAD = "\u2705", "\u274c"
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView()
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=ACCENT))
+    v.add_item(_clone_panel(text))
     return v
 
 
@@ -129,7 +130,7 @@ class Tags(commands.Cog):
         if not rows:
             return await ctx.send(view=_view(f"No {mode} channels set."))
         lines = [f"<#{c}> · min `{m}`" + (f" · role <@&{r}>" if r else "") for c, m, r in rows]
-        await ctx.send(view=_view(f"## {mode} channels\n" + "\n".join(lines)))
+        await ctx.send(view=_view(f"### {mode} channels\n" + "\n".join(lines)))
 
     # ---------- tag ----------
 
@@ -153,7 +154,7 @@ class Tags(commands.Cog):
                 rows = await cur.fetchall()
         body = "\n".join(f"<#{c}> · {m} · min `{n}`" for c, m, n in rows) or "Nothing set up yet."
         await ctx.send(view=_view(
-            f"## Tags\n{body}\n-# `{ctx.clean_prefix}tagcheck` · `{ctx.clean_prefix}easytag`"))
+            f"### Tags\n{body}\n-# `{ctx.clean_prefix}tagcheck` · `{ctx.clean_prefix}easytag`"))
 
     # ---------- tagcheck ----------
 
@@ -163,7 +164,7 @@ class Tags(commands.Cog):
     async def tagcheck(self, ctx: commands.Context):
         p = ctx.clean_prefix
         await ctx.send(view=_view(
-            "## Tag check\n"
+            "### Tag check\n"
             f"`{p}tagcheck setup #channel [mentions]`\n`{p}tagcheck remove #channel`\n"
             f"`{p}tagcheck mentions #channel <n>`\n`{p}tagcheck role #channel [@role]`\n"
             f"`{p}tagcheck list`"))
@@ -205,7 +206,7 @@ class Tags(commands.Cog):
     async def easytag(self, ctx: commands.Context):
         p = ctx.clean_prefix
         await ctx.send(view=_view(
-            "## Easy tag\n"
+            "### Easy tag\n"
             f"`{p}easytag setup #channel [mentions]`\n`{p}easytag remove #channel`\n"
             f"`{p}easytag mentions #channel <n>`\n`{p}easytag role #channel [@role]`\n"
             f"`{p}easytag reset #channel`\n`{p}easytag list`"))

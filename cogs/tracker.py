@@ -1,5 +1,6 @@
 import logging as _logging
 import discord
+from utils.modcard import notice as _clone_notice
 from discord.ext import commands
 from discord import ui
 import aiosqlite
@@ -104,18 +105,16 @@ async def init_db():
 
 
 def _err(text):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('error')} {text}")); v.add_item(c); return v
+    return _clone_notice("error", text)["view"]
 
 def _ok(text):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('success')} {text}")); v.add_item(c); return v
+    return _clone_notice("success", text)["view"]
 
 
 def _msg_view(member, total, today, avg):
     view = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
-    header = ui.TextDisplay(f"{ES('msg')} **Message Tracker**")
+    c = ui.Container()
+    header = ui.TextDisplay("### Message Tracker")
     if member.avatar:
         c.add_item(ui.Section(header, accessory=ui.Thumbnail(
             media=discord.UnfurledMediaItem(url=member.display_avatar.url))))
@@ -133,8 +132,8 @@ def _msg_view(member, total, today, avg):
 
 def _blacklist_view(guild, channels):
     view = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('block')} **Blacklisted Channels**"))
+    c = ui.Container()
+    c.add_item(ui.TextDisplay("### Blacklisted Channels"))
     c.add_item(ui.Separator())
     if not channels:
         c.add_item(ui.TextDisplay("-# No channels are blacklisted."))
@@ -148,8 +147,8 @@ def _blacklist_view(guild, channels):
 
 def _overview_view(bot, total_users, total_msgs, today_total, blacklist_count):
     view = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
-    header = ui.TextDisplay(f"{ES('stats')} **Tracker Overview**")
+    c = ui.Container()
+    header = ui.TextDisplay("### Tracker Overview")
     if bot.user and bot.user.avatar:
         c.add_item(ui.Section(header, accessory=ui.Thumbnail(
             media=discord.UnfurledMediaItem(url=bot.user.display_avatar.url))))

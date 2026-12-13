@@ -15,6 +15,7 @@ from pathlib import Path
 
 import aiosqlite
 import discord
+from utils.modcard import panel as _clone_panel
 from discord import ui
 from discord.ext import commands
 
@@ -28,7 +29,7 @@ KINDS = {"vc": "VC ban", "chat": "Chat ban", "react": "React ban"}
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView()
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=ACCENT))
+    v.add_item(_clone_panel(text))
     return v
 
 

@@ -36,6 +36,7 @@ from typing import Optional
 import aiohttp
 import aiosqlite
 import discord
+from utils.modcard import panel as _clone_panel
 from discord import ui
 from discord.ext import commands
 
@@ -138,7 +139,7 @@ def _esc(text: str) -> str:
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(emojify(text)), accent_color=ACCENT))
+    v.add_item(_clone_panel(emojify(text)))
     return v
 
 
@@ -230,7 +231,7 @@ class LyricsPages(ui.LayoutView):
                             disabled=self.page >= len(self.pages) - 1)
             prev.callback, nxt.callback = self._prev, self._next
             items += [ui.Separator(), ui.ActionRow(prev, nxt)]
-        self.add_item(ui.Container(*items, accent_color=ACCENT))
+        self.add_item(ui.Container(*items))
 
     async def _prev(self, interaction: discord.Interaction):
         self.page = max(0, self.page - 1)
@@ -276,7 +277,7 @@ class NowPlayingView(ui.LayoutView):
             btn("Live lyrics: on" if live_on else "Live lyrics", self.on_live,
                 discord.ButtonStyle.success if live_on else discord.ButtonStyle.secondary),
         )
-        self.add_item(ui.Container(head, ui.Separator(), row, row2, accent_color=ACCENT))
+        self.add_item(ui.Container(head, ui.Separator(), row, row2))
 
     async def _guard(self, interaction: discord.Interaction) -> bool:
         vc = self.player
@@ -392,7 +393,7 @@ class LiveLyrics:
             s = line(i)
             if s:
                 out.append(f"-# {s}")
-        out.append(f"## \u25b6 {line(idx) or chr(0x266a)}")
+        out.append(f"### \u25b6 {line(idx) or chr(0x266a)}")
         for i in (idx + 1, idx + 2, idx + 3):
             s = line(i)
             if s:

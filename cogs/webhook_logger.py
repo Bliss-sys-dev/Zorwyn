@@ -56,7 +56,7 @@ def _truncate(text: str, limit: int = 1000) -> str:
 
 
 def _make_container(*items) -> ui.Container:
-    return ui.Container(*items, accent_color=ACCENT_COLOR)
+    return ui.Container(*items)
 
 
 def _command_log_view(
@@ -71,7 +71,7 @@ def _command_log_view(
     cmd     = ctx.command
 
     header_text = ui.TextDisplay(
-        f"## {ES('command')} Command Used\n"
+        f"### {ES('command')} Command Used\n"
         f"-# `{cmd.qualified_name if cmd else 'Unknown'}`"
     )
 
@@ -145,7 +145,7 @@ def _guild_join_view(bot: commands.Bot, guild: discord.Guild) -> ui.LayoutView:
     human_count = guild.member_count - bot_count if guild.member_count else 0
 
     header_text = ui.TextDisplay(
-        f"## {ES('join')} Joined a New Server\n"
+        f"### {ES('join')} Joined a New Server\n"
         f"**{guild.name}**"
     )
 
@@ -197,7 +197,7 @@ def _guild_leave_view(bot: commands.Bot, guild: discord.Guild) -> ui.LayoutView:
     icon_url = guild.icon.url if guild.icon else bot.user.display_avatar.url
 
     header_text = ui.TextDisplay(
-        f"## {ES('leave')} Left a Server\n"
+        f"### {ES('leave')} Left a Server\n"
         f"**{guild.name}**"
     )
 
@@ -245,7 +245,7 @@ def _error_log_view(
     cmd_name = ctx.command.qualified_name if ctx.command else "Unknown"
 
     header_text = ui.TextDisplay(
-        f"## {ES('warning')} Command Error\n"
+        f"### {ES('warning')} Command Error\n"
         f"-# `{cmd_name}`"
     )
 
@@ -307,7 +307,7 @@ def _ready_view(bot: commands.Bot) -> ui.LayoutView:
     total_users = sum(g.member_count or 0 for g in bot.guilds)
 
     header_text = ui.TextDisplay(
-        f"## {ES('online')} {BOT_NAME} is Online\n"
+        f"### {ES('online')} {BOT_NAME} is Online\n"
         f"-# Bot is now fully ready & operational"
     )
 

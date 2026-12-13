@@ -1,5 +1,6 @@
 import logging as _logging
 import discord
+from utils.modcard import notice as _clone_notice
 from discord.ext import commands
 from discord import ui
 import aiosqlite
@@ -109,18 +110,16 @@ async def get_log_channel(guild_id: int, log_type: str):
 
 
 def _err(t):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('error')} {t}")); v.add_item(c); return v
+    return _clone_notice("error", t)["view"]
 
 def _ok(t):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('success')} {t}")); v.add_item(c); return v
+    return _clone_notice("success", t)["view"]
 
 
 def _log_view(emoji_key: str, title: str, fields: list[tuple[str, str]], footer: str = None):
     v = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES(emoji_key)} **{title}**"))
+    c = ui.Container()
+    c.add_item(ui.TextDisplay(f"### {title}"))
     c.add_item(ui.Separator())
     lines = []
     for name, value in fields:
@@ -164,7 +163,7 @@ class Logging(commands.Cog):
                 return
         except Exception:
             _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
-        v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
+        v = ui.LayoutView(); c = ui.Container()
         c.add_item(ui.TextDisplay(f"{ES('settings')} **Logging Commands**"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(
@@ -244,7 +243,7 @@ class Logging(commands.Cog):
 
     @logging.command(name="types")
     async def types(self, ctx):
-        v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
+        v = ui.LayoutView(); c = ui.Container()
         c.add_item(ui.TextDisplay(f"{ES('log')} **Available Log Types**"))
         c.add_item(ui.Separator())
         lines = [f"{ES('dot')} `{t}`" for t in LOG_TYPES]
@@ -266,7 +265,7 @@ class Logging(commands.Cog):
             ) as cur:
                 rows = await cur.fetchall()
 
-        v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
+        v = ui.LayoutView(); c = ui.Container()
         c.add_item(ui.TextDisplay(f"{ES('settings')} **Logging Configuration**"))
         c.add_item(ui.Separator())
 

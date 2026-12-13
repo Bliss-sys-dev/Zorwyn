@@ -53,17 +53,17 @@ async def init_db():
 
 
 def _err(t):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
+    v = ui.LayoutView(); c = ui.Container()
     c.add_item(ui.TextDisplay(f"{ES('error')} {t}")); v.add_item(c); return v
 
 def _ok(t):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
+    v = ui.LayoutView(); c = ui.Container()
     c.add_item(ui.TextDisplay(f"{ES('success')} {t}")); v.add_item(c); return v
 
 
 def _list_view(rows, channel_rows, guild):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('react')} **Autoreacts**"))
+    v = ui.LayoutView(); c = ui.Container()
+    c.add_item(ui.TextDisplay("### Autoreacts"))
     c.add_item(ui.Separator())
 
     if rows:
@@ -149,7 +149,7 @@ class Autoreact(commands.Cog):
                 return
         except Exception:
             _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
-        v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
+        v = ui.LayoutView(); c = ui.Container()
         c.add_item(ui.TextDisplay(f"{ES('info')} **Autoreact Commands**"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(

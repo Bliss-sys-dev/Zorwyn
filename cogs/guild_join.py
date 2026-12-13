@@ -59,7 +59,7 @@ class WelcomeDMView(ui.LayoutView):
     def __init__(self, bot: commands.Bot, guild: discord.Guild):
         super().__init__(timeout=None)
 
-        c = ui.Container(accent_color=DEFAULT_ACCENT)
+        c = ui.Container()
         text = _welcome_text(guild)
         avatar = _avatar(bot)
         c.add_item(ui.Section(text, accessory=avatar) if avatar else text)
@@ -85,7 +85,7 @@ class WelcomeServerView(ui.LayoutView):
     def __init__(self, bot: commands.Bot, guild: discord.Guild):
         super().__init__(timeout=None)
 
-        c = ui.Container(accent_color=DEFAULT_ACCENT)
+        c = ui.Container()
         text = _welcome_text(guild)
         avatar = _avatar(bot)
         c.add_item(ui.Section(text, accessory=avatar) if avatar else text)

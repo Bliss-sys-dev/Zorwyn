@@ -54,14 +54,14 @@ class RoleInfo(commands.Cog):
         if len(role.members) > 10:
             mem_str += f" +{len(role.members)-10} more"
 
-        container = discord.ui.Container(accent_color=BLACK)
+        container = discord.ui.Container()
         container.add_item(discord.ui.TextDisplay(
-            content=f"{E.ROLE}  **{role.name}'s Info**"
+            content=f"### {role.name}'s Info"
         ))
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.INFO} About Role**"
+            content="### About Role"
         ))
         container.add_item(discord.ui.TextDisplay(
             content=(
@@ -79,21 +79,21 @@ class RoleInfo(commands.Cog):
         container.add_item(discord.ui.Separator())
 
         container.add_item(discord.ui.TextDisplay(
-            content=f"**{E.SHIELD} Key Permissions**"
+            content="### Key Permissions"
         ))
         container.add_item(discord.ui.TextDisplay(content=perm_str))
         container.add_item(discord.ui.Separator())
 
         if mem_str:
             container.add_item(discord.ui.TextDisplay(
-                content=f"**{E.MEMBERS} Members**"
+                content="### Members"
             ))
             container.add_item(discord.ui.TextDisplay(content=mem_str))
             container.add_item(discord.ui.Separator())
 
         ts = discord.utils.format_dt(ctx.message.created_at, style="f")
         container.add_item(discord.ui.TextDisplay(
-            content=f"Requested by {ctx.author.mention} | {ts}"
+            content=f"-# Requested by {ctx.author.mention} · {ts}"
         ))
 
         view = discord.ui.LayoutView(timeout=None)

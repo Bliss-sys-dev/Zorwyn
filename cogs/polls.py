@@ -29,6 +29,7 @@ from discord.ext import commands, tasks
 
 from utils import emojis as E
 from utils.ui import action_container, denied_container, info_container
+from utils.modcard import panel as _clone_panel
 from utils.result_settings import ResultSettingsView, deliver
 
 log = logging.getLogger("zorwyn.polls")
@@ -56,9 +57,7 @@ _FLAG_ANON = re.compile(r"--(?:anon|anonymous)\b", re.I)
 # --------------------------------------------------------------------------- #
 
 def _msg(text: str) -> ui.LayoutView:
-    v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=ACCENT))
-    return v
+    return _clone_panel(text)
 
 
 def _g(row, key: str, default=None):
@@ -136,8 +135,8 @@ def build_poll(poll, counts: list[int], voters: int, *, closed: bool) -> ui.Layo
         parts.append(f"Ends <t:{int(datetime.fromisoformat(ends_at).timestamp())}:R>")
     parts.append(f"By <@{poll['author_id']}>")
 
-    c = ui.Container(accent_color=ACCENT)
-    c.add_item(ui.TextDisplay(f"## {E.STATS} {discord.utils.escape_markdown(poll['question'])}"))
+    c = ui.Container()
+    c.add_item(ui.TextDisplay(f"### {discord.utils.escape_markdown(poll['question'])}"))
     c.add_item(ui.Separator(visible=True))
     c.add_item(ui.TextDisplay("\n\n".join(lines)))
     c.add_item(ui.Separator(visible=True))

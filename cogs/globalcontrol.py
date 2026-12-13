@@ -201,7 +201,7 @@ def _clip(text: str, limit: int = 3300) -> str:
 
 def _view(*blocks: str) -> ui.LayoutView:
     view = ui.LayoutView(timeout=None)
-    box = ui.Container(accent_color=ACCENT)
+    box = ui.Container()
     for block in blocks:
         box.add_item(ui.TextDisplay(content=_clip(block)))
     box.add_item(ui.TextDisplay(content=BRAND))
@@ -425,7 +425,7 @@ class _Confirm(ui.LayoutView):
         no = ui.Button(label="Cancel", style=discord.ButtonStyle.secondary)
         yes.callback, no.callback = self._yes, self._no
         self.add_item(ui.Container(ui.TextDisplay(content=prompt), ui.ActionRow(yes, no),
-                                   ui.TextDisplay(content=BRAND), accent_color=ACCENT))
+                                   ui.TextDisplay(content=BRAND)))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.author_id or interaction.user.id not in OWNER_IDS:

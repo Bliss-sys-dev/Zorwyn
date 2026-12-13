@@ -26,6 +26,7 @@ from typing import Optional
 import aiohttp
 import aiosqlite
 import discord
+from utils.modcard import panel as _clone_panel
 from discord import ui
 from discord.ext import commands, tasks
 
@@ -46,7 +47,7 @@ REFRESH_CD = 20  # seconds, per user
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=ACCENT))
+    v.add_item(_clone_panel(text))
     return v
 
 
@@ -161,7 +162,7 @@ class StatsPanel(commands.Cog):
         if SUPPORT_URL:
             buttons.append(ui.Button(label="Support", url=SUPPORT_URL))
 
-        items = [ui.TextDisplay(f"## {bot_name} \u2022 Live Stats")]
+        items = [ui.TextDisplay(f"### {bot_name} · Live Stats")]
         if banner_name:
             items.append(_gallery(f"attachment://{banner_name}"))
         items += [
@@ -172,7 +173,7 @@ class StatsPanel(commands.Cog):
             ui.ActionRow(*buttons),
         ]
         v = ui.LayoutView(timeout=None)
-        v.add_item(ui.Container(*items, accent_color=ACCENT))
+        v.add_item(ui.Container(*items))
         return v
 
     async def _compose(self, guild: Optional[discord.Guild]):

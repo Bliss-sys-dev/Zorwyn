@@ -181,7 +181,7 @@ def _status_text(cfg: dict | None, guild: discord.Guild) -> str:
 
 def _config_view(cfg: dict | None, guild: discord.Guild, prefix: str) -> ui.LayoutView:
     view = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
+    c = ui.Container()
     c.add_item(ui.TextDisplay(f"{ES('settings')} **Goodbye Configuration**"))
     c.add_item(ui.Separator())
 
@@ -223,7 +223,7 @@ def _config_view(cfg: dict | None, guild: discord.Guild, prefix: str) -> ui.Layo
 
 def _variables_view() -> ui.LayoutView:
     view = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
+    c = ui.Container()
     c.add_item(ui.TextDisplay(f"{ES('info')} **Available Variables**"))
     c.add_item(ui.Separator())
     c.add_item(ui.TextDisplay(
@@ -466,7 +466,7 @@ class ButtonsPanel(_OwnedView):
         cfg = await get_config(self.guild.id) or {}
         buttons = get_buttons(cfg)
         self.clear_items()
-        c = ui.Container(accent_color=DEFAULT_ACCENT)
+        c = ui.Container()
         c.add_item(ui.TextDisplay(f"{ES('settings')} **Goodbye Buttons**  `{len(buttons)}/{MAX_BUTTONS}`"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(
@@ -540,7 +540,7 @@ class GoodbyePanel(_OwnedView):
         n_buttons = len(get_buttons(cfg))
 
         self.clear_items()
-        c = ui.Container(accent_color=DEFAULT_ACCENT)
+        c = ui.Container()
         c.add_item(ui.TextDisplay(f"{ES('settings')} **Goodbye Setup**"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(_status_text(cfg, self.guild)))
@@ -935,7 +935,7 @@ class Goodbye(commands.Cog):
         await set_config(ctx.guild.id, **PRESETS[key]["fields"])
 
         view = ui.LayoutView(timeout=120)
-        c = ui.Container(accent_color=DEFAULT_ACCENT)
+        c = ui.Container()
         c.add_item(ui.TextDisplay(
             f"{ES('success')} Preset **{PRESETS[key]['name']}** applied. "
             f"See it with `{ctx.prefix}goodbye preview`."))
@@ -1003,7 +1003,7 @@ class Goodbye(commands.Cog):
             return await ctx.send(view=_error_view("Goodbye is not configured."))
 
         view = ui.LayoutView(timeout=60)
-        c = ui.Container(accent_color=DEFAULT_ACCENT)
+        c = ui.Container()
         c.add_item(ui.TextDisplay(f"{ES('error')} **Reset goodbye?**"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(

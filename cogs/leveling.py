@@ -19,6 +19,7 @@ from typing import Optional, Union
 import aiohttp
 import aiosqlite
 import discord
+from utils.modcard import panel as _clone_panel
 from discord import ui
 from utils import levelup_card
 from utils.custom_emoji import emojify
@@ -79,7 +80,7 @@ def fmt_dur(seconds: int) -> str:
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(emojify(text)), accent_color=ACCENT))
+    v.add_item(_clone_panel(emojify(text)))
     return v
 
 
@@ -136,7 +137,7 @@ class PrestigeConfirm(ui.LayoutView):
         self.add_item(ui.Container(ui.TextDisplay(
             f"### \u2b50 Prestige {new}?\nYou go back to **level 0** and lose your level reward roles, and you get a "
             f"**Prestige {new}** badge with **+{cfg['prestige_bonus'] * new}% XP** forever.\nMessages, voice time and streaks are kept."),
-            ui.ActionRow(yes, no), accent_color=ACCENT))
+            ui.ActionRow(yes, no)))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.member.id:

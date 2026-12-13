@@ -1,10 +1,25 @@
-import logging as _logging
+"""Shared Components V2 reply helpers, rendered in the Clone (kitsu) design.
+
+The public helpers keep their original signatures so the existing call sites
+keep working; only the layout changes to match the Clone cards:
+
+* ``### Title`` headings instead of bold titles,
+* pastel event stripes on notices, no stripe on neutral cards,
+* ``-#`` footers and dim skip/failure notes.
+
+``utils/modcard.py`` is the single source of the Clone primitives.
+"""
+from __future__ import annotations
+
 import asyncio
+import logging as _logging
 import time
 
 import discord
 from discord import ui
+
 from utils import emojis as E
+from utils.modcard import card, notice
 
 BLACK = discord.Colour(0x010101)
 
@@ -12,19 +27,59 @@ BLACK = discord.Colour(0x010101)
 class Accent:
     DEFAULT = BLACK
     SUCCESS = BLACK
-    ERROR   = BLACK
+    ERROR = BLACK
     WARNING = BLACK
-    INFO    = BLACK
+    INFO = BLACK
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+#  Neutral / refused replies
+# ─────────────────────────────────────────────────────────────────────────────
 def denied_container(reason: str) -> dict:
-    container = ui.Container(accent_color=BLACK)
-    container.add_item(ui.TextDisplay(content="**Process Denied !**"))
-    container.add_item(ui.TextDisplay(content=f"{E.DENIED}  {reason}"))
+    """Clone ``ui.notice("error", …)``: red stripe, error icon, one message."""
+    return notice("error", reason)
 
-    view = ui.LayoutView(timeout=None)
-    view.add_item(container)
-    return {"view": view}
+
+def action_result(
+    target: str,
+    detail: str,
+    kind: str = "role_add",
+    *,
+    accent: discord.Colour | None = None,
+    note: str | None = None,
+) -> dict:
+    """Minimal Clone result card:::
+
+        ### Result
+        ✓  @user
+        →  @role
+        -# optional note
+
+    ``target`` identifies who was changed (usually a member mention) and
+    ``detail`` is what changed (a role mention, a duration, …).
+    """
+    lines = [f"{E.SUCCESS}  {target}", f"{E.ARROW}  {detail}"]
+    if note:
+        lines.append(f"-# {note}")
+    return card(title="Result", lines=lines)
+
+
+def action_container(
+    title: str,
+    lines: list,
+    accent: discord.Colour = None,
+) -> dict:
+    """Clone success card: ``### Title`` + the supplied lines."""
+    return card(title=title, lines=lines, kind="success")
+
+
+def info_container(
+    title: str,
+    body: str,
+    thumbnail_url: str = None,
+) -> dict:
+    """Clone neutral card: ``### Title`` + body, optional thumbnail."""
+    return card(title=title, lines=body, thumbnail=thumbnail_url)
 
 
 def mod_action_container(
@@ -36,117 +91,22 @@ def mod_action_container(
     extra_lines: list = None,
     bot_avatar: str = None,
 ) -> dict:
-    dm_emoji   = E.SUCCESS if dm_done else E.DENIED
+    """Clone moderation result card (kept for API compatibility)."""
     reason_str = reason or "No reason provided"
-
-    extra = ""
+    lines = [
+        f"{E.SUCCESS if dm_done else E.ERROR}  **DM:** "
+        f"{'Delivered' if dm_done else 'Failed'}",
+        f"**Moderator:** {moderator_name}",
+        f"**Reason:** {reason_str}",
+    ]
     if extra_lines:
-        extra = "\n" + "\n".join(f"> **{line}**" for line in extra_lines)
-
-    body = (
-        f"{E.TARGET}  {target_name}\n"
-        f"{E.MODERATOR}  **Moderator :** {moderator_name}\n\n"
-        f"{E.CHANNEL}\n"
-        f"> **Dm Done ?** {dm_emoji}\n"
-        f"> **Reason :** `{reason_str}`"
-        f"{extra}"
+        lines.extend(f"**{line}**" for line in extra_lines)
+    return card(
+        title=action,
+        lines=lines,
+        footer=f"Target: {target_name}",
+        thumbnail=bot_avatar,
     )
-
-    container = ui.Container(accent_color=BLACK)
-    if bot_avatar:
-        section = ui.Section(accessory=ui.Thumbnail(media=bot_avatar))
-        section.add_item(ui.TextDisplay(content=f"{E.SUCCESS}  **{action}**"))
-        section.add_item(ui.TextDisplay(content=body))
-        container.add_item(section)
-    else:
-        container.add_item(ui.TextDisplay(content=f"{E.SUCCESS}  **{action}**"))
-        container.add_item(ui.TextDisplay(content=body))
-
-    view = ui.LayoutView(timeout=None)
-    view.add_item(container)
-    return {"view": view}
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-#  Minimal action result — one tick line, one arrow line, inside a container.
-# ─────────────────────────────────────────────────────────────────────────────
-
-# kind -> (leading icon, accent colour)
-_ACTION_STYLE = {
-    "role_add": (E.SUCCESS, discord.Colour(0x2ECC71)),
-    "role_rem": (E.SUCCESS, discord.Colour(0xE67E22)),
-    "mute":     (E.SUCCESS, discord.Colour(0xE74C3C)),
-    "unmute":   (E.SUCCESS, discord.Colour(0x3498DB)),
-}
-
-# The arrow line sits six spaces in, so it tucks underneath the tick.
-# Em-spaces (U+2003) are used because Discord collapses runs of ASCII spaces.
-_ARROW_INDENT = "\u2003" * 6
-
-
-def action_result(
-    target: str,
-    detail: str,
-    kind: str = "role_add",
-    *,
-    accent: discord.Colour | None = None,
-    note: str | None = None,
-) -> dict:
-    """Minimal result panel::
-
-        ✓  @user
-              →  @role
-
-    ``target`` is whatever identifies who was changed (usually a member mention) and
-    ``detail`` is what changed (a role mention, a duration, …). ``note`` adds a single
-    dim line underneath for skips or failures. Emojis come from the shared registry.
-    """
-    icon, colour = _ACTION_STYLE.get(kind, _ACTION_STYLE["role_add"])
-
-    container = ui.Container(accent_color=accent or colour)
-    container.add_item(ui.TextDisplay(content=f"{icon}  {target}"))
-    container.add_item(ui.TextDisplay(content=f"{_ARROW_INDENT}{E.ARROW}  {detail}"))
-    if note:
-        container.add_item(ui.TextDisplay(content=f"{_ARROW_INDENT}-# {note}"))
-
-    view = ui.LayoutView(timeout=None)
-    view.add_item(container)
-    return {"view": view}
-
-
-def action_container(
-    title: str,
-    lines: list,
-    accent: discord.Colour = None,
-) -> dict:
-    container = ui.Container(accent_color=accent or BLACK)
-    container.add_item(ui.TextDisplay(content=f"{E.SUCCESS}  **{title}**"))
-    if lines:
-        container.add_item(ui.TextDisplay(content="\n".join(lines)))
-
-    view = ui.LayoutView(timeout=None)
-    view.add_item(container)
-    return {"view": view}
-
-
-def info_container(
-    title: str,
-    body: str,
-    thumbnail_url: str = None,
-) -> dict:
-    container = ui.Container(accent_color=BLACK)
-    if thumbnail_url:
-        section = ui.Section(accessory=ui.Thumbnail(media=thumbnail_url))
-        section.add_item(ui.TextDisplay(content=f"**{title}**"))
-        section.add_item(ui.TextDisplay(content=body))
-        container.add_item(section)
-    else:
-        container.add_item(ui.TextDisplay(content=f"**{title}**"))
-        container.add_item(ui.TextDisplay(content=body))
-
-    view = ui.LayoutView(timeout=None)
-    view.add_item(container)
-    return {"view": view}
 
 
 def ping_container(
@@ -155,22 +115,18 @@ def ping_container(
     api_ms: int,
     bot_avatar: str,
 ) -> dict:
-    body = (
-        f"__**Websocket Latency**__ :  `{ws_ms} ms`\n"
-        f"__**Message Latency**__  : `{msg_ms} ms`\n"
-        f"__**API Latency**__   :  `{api_ms} ms`"
-    )
-    container = ui.Container(accent_color=BLACK)
-    section   = ui.Section(accessory=ui.Thumbnail(media=bot_avatar))
-    section.add_item(ui.TextDisplay(content=f"{E.PING}  **Bot's Latency**"))
-    section.add_item(ui.TextDisplay(content=body))
-    container.add_item(section)
-
-    view = ui.LayoutView(timeout=None)
-    view.add_item(container)
-    return {"view": view}
+    """Clone latency card with the bot avatar as the thumbnail."""
+    body = "\n".join([
+        f"{E.PING}  **Websocket:** `{ws_ms} ms`",
+        f"{E.PING}  **Message:** `{msg_ms} ms`",
+        f"{E.PING}  **API:** `{api_ms} ms`",
+    ])
+    return card(title="Latency", lines=body, thumbnail=bot_avatar)
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+#  Confirmation prompt
+# ─────────────────────────────────────────────────────────────────────────────
 class _ConfirmView(ui.LayoutView):
     def __init__(self, author_id: int, author_name: str):
         super().__init__(timeout=10)
@@ -181,16 +137,13 @@ class _ConfirmView(ui.LayoutView):
 
     def _build(self):
         self.clear_items()
-        container = ui.Container(accent_color=BLACK)
-        container.add_item(
-            ui.TextDisplay(content=f"**Do you want to continue?** {E.PROMPT}")
-        )
+        container = ui.Container(accent_color=discord.Colour(0xFFDAA1))
+        container.add_item(ui.TextDisplay(content="### Confirm Action"))
         container.add_item(
             ui.TextDisplay(
                 content=(
-                    f"\u200b\n"
-                    f"Are you sure **{self.author_name}** ?"
-                    f" You have `10s` to decide."
+                    f"Are you sure **{self.author_name}**?\n"
+                    f"You have `10s` to decide."
                 )
             )
         )
@@ -199,13 +152,13 @@ class _ConfirmView(ui.LayoutView):
         row = ui.ActionRow(
             ui.Button(
                 label="Confirm",
-                style=discord.ButtonStyle.secondary,
+                style=discord.ButtonStyle.success,
                 emoji=E.CONFIRM,
                 custom_id="VISION_confirm_yes",
             ),
             ui.Button(
-                label="Remove",
-                style=discord.ButtonStyle.danger,
+                label="Cancel",
+                style=discord.ButtonStyle.secondary,
                 emoji=E.REMOVE,
                 custom_id="VISION_confirm_no",
             ),
@@ -213,6 +166,7 @@ class _ConfirmView(ui.LayoutView):
         row.children[0].callback = self._confirm
         row.children[1].callback = self._remove
         container.add_item(row)
+        container.add_item(ui.TextDisplay(content="-# Prompt expires automatically"))
         self.add_item(container)
 
     async def _confirm(self, interaction: discord.Interaction):
@@ -252,6 +206,9 @@ async def confirmation_prompt(ctx, bot_user) -> bool:
     return view.value
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+#  Stats panel
+# ─────────────────────────────────────────────────────────────────────────────
 class _StatsPagedView(ui.LayoutView):
     """`stats` panel. Pages: Bot Info, Team, Partners, Partner Bots.
 
@@ -304,14 +261,14 @@ class _StatsPagedView(ui.LayoutView):
 
     def _header(self, title: str) -> ui.Section:
         section = ui.Section(accessory=ui.Thumbnail(media=self.bot_avatar))
-        section.add_item(ui.TextDisplay(content=f"## {E.INFO}  {self.bot_name} — {title}"))
+        section.add_item(ui.TextDisplay(content=f"### {title}"))
         return section
 
     # ------------------------------------------------------------ pages
     def _page_bot_info(self) -> ui.Container:
-        container = ui.Container(accent_color=BLACK)
+        container = ui.Container()
         section   = ui.Section(accessory=ui.Thumbnail(media=self.bot_avatar))
-        section.add_item(ui.TextDisplay(content=f"## {E.PING}  {self.bot_name} — System Info"))
+        section.add_item(ui.TextDisplay(content="### System Info"))
         section.add_item(ui.TextDisplay(content=self.snap.get("bot_info_body", "")))
         container.add_item(section)
         container.add_item(ui.Separator())
@@ -320,7 +277,7 @@ class _StatsPagedView(ui.LayoutView):
         return container
 
     def _page_team(self) -> ui.Container:
-        container = ui.Container(accent_color=BLACK)
+        container = ui.Container()
         section   = self._header("Team Info")
         team_data = self.snap.get("team_data", {})
 
@@ -347,7 +304,7 @@ class _StatsPagedView(ui.LayoutView):
         return container
 
     def _page_partners(self) -> ui.Container:
-        container = ui.Container(accent_color=BLACK)
+        container = ui.Container()
         section   = self._header("Partners")
         partners  = self.snap.get("partners", [])
 
@@ -370,7 +327,7 @@ class _StatsPagedView(ui.LayoutView):
         return container
 
     def _page_partner_bots(self) -> ui.Container:
-        container = ui.Container(accent_color=BLACK)
+        container = ui.Container()
         section   = self._header("Partner Bots")
         bots      = self.snap.get("partner_bots", [])
 
@@ -526,4 +483,3 @@ def stats_paged_container(
         snapshot    = snapshot,
         provider    = provider,
     )
-

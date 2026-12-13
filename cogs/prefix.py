@@ -5,11 +5,11 @@ from discord.ui import (
     LayoutView, Container, TextDisplay, Separator,
     ActionRow, Button
 )
-import json
 import os
 from vision.emojis import E, partial
 from utils.config import DEFAULT_PREFIX
 from utils.jsonstore import CachedJSON
+from utils.modcard import COLOUR as _STRIPE
 
 
 ACCENT   = 0x000001
@@ -101,22 +101,22 @@ def get_guild_prefix(bot, message: discord.Message):
 
 def _success_container(title: str, body: str) -> Container:
     return Container(
-        TextDisplay(f"### {TICK} {title}\n{ARROW} {body}"),
-        accent_color=ACCENT,
+        TextDisplay(f"### {title}"),
+        TextDisplay(f"{TICK} {body}"),
+        accent_color=_STRIPE["success"],
     )
 
 
 def _denied_container(reason: str) -> Container:
     return Container(
-        TextDisplay(f"### {WARN} Access Denied\n{CROSS} {reason}"),
-        accent_color=ACCENT,
+        TextDisplay(f"{CROSS} {reason}"),
+        accent_color=_STRIPE["error"],
     )
 
 
 def _info_container(text: str) -> Container:
     return Container(
         TextDisplay(text),
-        accent_color=ACCENT,
     )
 
 
@@ -147,14 +147,14 @@ class PrefixResetView(LayoutView):
         no_btn.callback = self._no
 
         container = Container(
+            TextDisplay("### Reset Prefix?"),
             TextDisplay(
-                f"### {WARN} Reset Prefix?\n"
                 f"{ARROW} This will reset the prefix back to `{DEFAULT_PREFIX}`\n"
                 f"{ARROW} Are you sure?"
             ),
             Separator(),
             ActionRow(yes_btn, no_btn),
-            accent_color=ACCENT,
+            accent_color=_STRIPE["warning"],
         )
         self.add_item(container)
 
@@ -218,7 +218,8 @@ class IgnoreListView(LayoutView):
             lines = "\n".join(entries)
 
         body = (
-            f"### {ARROW} Ignored Channels [{len(ignored)}]\n\n"
+            f"### Ignored Channels\n"
+            f"-# {len(ignored)} channel{'s' if len(ignored) != 1 else ''}\n\n"
             f"{lines}"
         )
 
@@ -254,7 +255,7 @@ class IgnoreListView(LayoutView):
 
             components.append(ActionRow(prev_btn, page_btn, next_btn))
 
-        self.add_item(Container(*components, accent_color=ACCENT))
+        self.add_item(Container(*components))
 
     async def _prev(self, interaction: discord.Interaction):
         if interaction.user.id != self.author_id:
@@ -290,12 +291,12 @@ class Prefix(commands.Cog):
         if is_ignored(ctx.guild.id, ctx.channel.id):
             v = LayoutView(timeout=None)
             v.add_item(Container(
+                TextDisplay("### Channel Ignored"),
                 TextDisplay(
-                    f"### {WARN} Channel Ignored\n"
                     f"{CROSS} Commands are disabled in this channel.\n"
                     f"{ARROW} An administrator can run `{ctx.prefix}ignore #{ctx.channel.name}` to unignore."
                 ),
-                accent_color=ACCENT,
+                accent_color=_STRIPE["error"],
             ))
             try:
                 await ctx.send(view=v, delete_after=8)
@@ -314,15 +315,16 @@ class Prefix(commands.Cog):
 
         v = LayoutView(timeout=None)
         v.add_item(Container(
+            TextDisplay("### Server Prefix"),
             TextDisplay(
-                f"### {ARROW} Server Prefix\n\n"
                 f"{TICK} **Current Prefix:** `{current}`\n"
                 f"{ARROW} **Default Prefix:** `{DEFAULT_PREFIX}`\n"
-                f"{ARROW} **Also works:** `Z` and `z`\n\n"
+                f"{ARROW} **Also works:** `Z` and `z`"
+            ),
+            TextDisplay(
                 f"-# Use `{current}setprefix <new>` to change\n"
                 f"-# Use `{current}resetprefix` to reset to default"
             ),
-            accent_color=ACCENT,
         ))
         await ctx.send(view=v)
 
@@ -361,13 +363,13 @@ class Prefix(commands.Cog):
 
         v = LayoutView(timeout=None)
         v.add_item(Container(
+            TextDisplay("### Prefix Updated"),
             TextDisplay(
-                f"### {TICK} Prefix Updated\n\n"
                 f"{ARROW} **Old Prefix:** `{old_prefix}`\n"
-                f"{TICK} **New Prefix:** `{new_prefix}`\n\n"
-                f"-# All commands now use `{new_prefix}` in this server"
+                f"{TICK} **New Prefix:** `{new_prefix}`"
             ),
-            accent_color=ACCENT,
+            TextDisplay(f"-# All commands now use `{new_prefix}` in this server"),
+            accent_color=_STRIPE["success"],
         ))
         await ctx.send(view=v)
 
@@ -422,23 +424,23 @@ class Prefix(commands.Cog):
         if added:
             v = LayoutView(timeout=None)
             v.add_item(Container(
+                TextDisplay("### Channel Ignored"),
                 TextDisplay(
-                    f"### {TICK} Channel Ignored\n\n"
                     f"{ARROW} {channel.mention} has been **ignored**.\n"
-                    f"{CROSS} Bot will not respond to any commands in that channel.\n\n"
-                    f"-# Run `{ctx.prefix}ignore #{channel.name}` again to unignore"
+                    f"{CROSS} Bot will not respond to any commands in that channel."
                 ),
-                accent_color=ACCENT,
+                TextDisplay(f"-# Run `{ctx.prefix}ignore #{channel.name}` again to unignore"),
+                accent_color=_STRIPE["success"],
             ))
         else:
             v = LayoutView(timeout=None)
             v.add_item(Container(
+                TextDisplay("### Channel Unignored"),
                 TextDisplay(
-                    f"### {TICK} Channel Unignored\n\n"
                     f"{ARROW} {channel.mention} has been **unignored**.\n"
                     f"{TICK} Bot will now respond to commands in that channel."
                 ),
-                accent_color=ACCENT,
+                accent_color=_STRIPE["success"],
             ))
 
         await ctx.send(view=v)

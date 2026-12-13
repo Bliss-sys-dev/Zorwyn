@@ -14,6 +14,7 @@ from typing import Optional
 import aiohttp
 import aiosqlite
 import discord
+from utils.modcard import panel as _clone_panel
 from discord import ui
 from utils.custom_emoji import emojify
 from discord.ext import commands, tasks
@@ -25,7 +26,7 @@ ACCENT = discord.Colour(0x000000)
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(emojify(text)), accent_color=ACCENT))
+    v.add_item(_clone_panel(emojify(text)))
     return v
 
 

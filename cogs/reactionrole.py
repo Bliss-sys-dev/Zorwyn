@@ -1,5 +1,6 @@
 import logging as _logging
 import discord
+from utils.modcard import notice as _clone_notice
 from discord.ext import commands
 from discord import ui
 import aiosqlite
@@ -44,12 +45,10 @@ async def init_db():
 
 
 def _err(t):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('error')} {t}")); v.add_item(c); return v
+    return _clone_notice("error", t)["view"]
 
 def _ok(t):
-    v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('success')} {t}")); v.add_item(c); return v
+    return _clone_notice("success", t)["view"]
 
 
 class ReactionRole(commands.Cog):
@@ -126,7 +125,7 @@ class ReactionRole(commands.Cog):
                 return
         except Exception:
             _logging.getLogger(__name__).debug("Ignored error", exc_info=True)
-        v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
+        v = ui.LayoutView(); c = ui.Container()
         c.add_item(ui.TextDisplay(f"{ES('info')} **Reaction Role Commands**"))
         c.add_item(ui.Separator())
         c.add_item(ui.TextDisplay(
@@ -192,7 +191,7 @@ class ReactionRole(commands.Cog):
             ) as cur:
                 rows = await cur.fetchall()
 
-        v = ui.LayoutView(); c = ui.Container(accent_color=DEFAULT_ACCENT)
+        v = ui.LayoutView(); c = ui.Container()
         c.add_item(ui.TextDisplay(f"{ES('role')} **Reaction Roles [{len(rows)}]**"))
         c.add_item(ui.Separator())
         if not rows:

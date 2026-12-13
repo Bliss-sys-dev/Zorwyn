@@ -5,6 +5,7 @@ import random
 import time
 import aiosqlite
 import discord
+from utils.modcard import panel as _clone_panel
 from discord import ui
 from discord.ext import commands
 
@@ -13,7 +14,7 @@ from cogs.extras import DB_PATH, parse_duration
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=discord.Colour(0x000000)))
+    v.add_item(_clone_panel(text))
     return v
 
 

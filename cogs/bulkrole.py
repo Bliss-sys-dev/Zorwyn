@@ -101,7 +101,7 @@ def ES(key: str) -> str:
 
 
 def _blocks(*blocks: str, title: Optional[str] = None, rows: tuple = ()) -> ui.Container:
-    c = ui.Container(accent_color=ACCENT)
+    c = ui.Container()
     if title:
         c.add_item(ui.TextDisplay(f"**{title}**"))
         c.add_item(ui.Separator())

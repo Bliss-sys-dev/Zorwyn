@@ -118,7 +118,7 @@ class MusicPanel(ui.LayoutView):
             select.callback = self.on_jump
             items += [ui.Separator(visible=False), ui.ActionRow(select)]
 
-        self.add_item(ui.Container(*items, accent_color=ACCENT))
+        self.add_item(ui.Container(*items))
 
     async def _redraw(self, interaction: discord.Interaction):
         await interaction.response.edit_message(view=MusicPanel(self.cog, self.guild))
@@ -428,7 +428,6 @@ class MusicPanelCog(commands.Cog):
             ui.TextDisplay(f"### \U0001f50d Results for {_esc(query)[:80]}\n" + "\n".join(lines)),
             ui.Separator(visible=False),
             ui.ActionRow(select),
-            accent_color=ACCENT,
         ))
         await interaction.followup.send(view=view, ephemeral=True)
 

@@ -96,7 +96,7 @@ def build_container(items: list[dict], accent: Optional[int]) -> ui.Container:
 
 def _plain_view(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(emojify(text)), accent_color=ACCENT))
+    v.add_item(ui.Container(ui.TextDisplay(emojify(text))))
     return v
 
 
@@ -264,8 +264,7 @@ class BuilderView(ui.LayoutView):
         )
         self.add_item(ui.Container(
             ui.TextDisplay(f"### {E['SETTINGS']} Container Builder"),
-            ui.ActionRow(add), ui.ActionRow(pick), manage, ui.ActionRow(color), send,
-            accent_color=ACCENT))
+            ui.ActionRow(add), ui.ActionRow(pick), manage, ui.ActionRow(color), send))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.author_id:
@@ -277,7 +276,7 @@ class BuilderView(ui.LayoutView):
         if self.message:
             self.clear_items()
             self.add_item(build_container(self.items, self.accent))
-            self.add_item(ui.Container(ui.TextDisplay(emojify("\u23f0 The builder timed out.")), accent_color=ACCENT))
+            self.add_item(ui.Container(ui.TextDisplay(emojify("\u23f0 The builder timed out."))))
             try:
                 await self.message.edit(view=self)
             except discord.HTTPException:
@@ -415,8 +414,7 @@ class BuilderView(ui.LayoutView):
                 sel = ui.ChannelSelect(placeholder="Choose a channel to send to",
                                        channel_types=[discord.ChannelType.text, discord.ChannelType.news])
                 sel.callback = self.chosen
-                self.add_item(ui.Container(ui.TextDisplay("Where should this container go?"), ui.ActionRow(sel),
-                                           accent_color=ACCENT))
+                self.add_item(ui.Container(ui.TextDisplay("Where should this container go?"), ui.ActionRow(sel)))
 
             async def chosen(self, inter: discord.Interaction):
                 channel = inter.guild.get_channel(int(inter.data["values"][0]))

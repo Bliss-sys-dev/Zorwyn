@@ -672,10 +672,10 @@ class CategoryHelpView(ui.LayoutView):
         title      = self.category_data["title"]
         total_cmds = len(cmds)
 
-        container = ui.Container(accent_color=BLACK)
+        container = ui.Container()
 
         container.add_item(ui.TextDisplay(
-            content=f"**{self.bot_name} {title} [{total_cmds}]**"
+            content=f"### {self.bot_name} {title}\n-# {total_cmds} commands"
         ))
 
         container.add_item(ui.TextDisplay(
@@ -695,7 +695,7 @@ class CategoryHelpView(ui.LayoutView):
 
         container.add_item(ui.TextDisplay(
             content=(
-                f"Page `{self.page + 1}/{total}` | "
+                f"-# Page `{self.page + 1}/{total}` · "
                 f"Requested by {self.ctx.author.name}"
             )
         ))

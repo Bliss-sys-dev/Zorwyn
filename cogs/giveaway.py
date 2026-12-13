@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 from utils.category_help import send_category_help
 from utils.result_settings import ResultSettingsView, deliver
+from utils.modcard import notice as _clone_notice
 
 
 from vision.emojis import E as _EMGR, partial as _EMOJI_PARTIAL
@@ -98,11 +99,7 @@ def can_manage(member: discord.Member) -> bool:
 
 
 def _error_container(text: str) -> ui.LayoutView:
-    view = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('error')} {text}"))
-    view.add_item(c)
-    return view
+    return _clone_notice("error", text)["view"]
 
 
 def _giveaway_active_view(
@@ -113,9 +110,9 @@ def _giveaway_active_view(
     participate_emoji_str: str,
 ) -> ui.LayoutView:
     view = ui.LayoutView(timeout=None)
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
+    c = ui.Container()
 
-    c.add_item(ui.TextDisplay(f"{ES('gift')} **{prize}** {ES('gift')}"))
+    c.add_item(ui.TextDisplay(f"### {prize}"))
     c.add_item(ui.Separator())
 
     end_ts = int(ends_at.timestamp())
@@ -143,9 +140,9 @@ def _giveaway_ended_view(
     ended_at: datetime,
 ) -> ui.LayoutView:
     view = ui.LayoutView(timeout=None)
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
+    c = ui.Container()
 
-    c.add_item(ui.TextDisplay(f"{ES('gift')} **{prize}** {ES('gift')}"))
+    c.add_item(ui.TextDisplay(f"### {prize}"))
     c.add_item(ui.Separator())
 
     c.add_item(ui.TextDisplay(
@@ -168,13 +165,14 @@ def _winner_announce_view(
     giveaway_url: str,
 ) -> ui.LayoutView:
     view = ui.LayoutView(timeout=None)
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
+    c = ui.Container(accent_color=discord.Colour(0xBAFFE5))
 
     winner_mentions = ", ".join(w.mention for w in winners)
 
+    c.add_item(ui.TextDisplay("### Giveaway Ended"))
     c.add_item(ui.TextDisplay(
-        f"{ES('tada')} Congrats, {winner_mentions} you have won **{prize}**, "
-        f"hosted by {host.mention}"
+        f"{ES('tada')} Congrats, {winner_mentions}, you won **{prize}** "
+        f"(hosted by {host.mention})."
     ))
 
     c.add_item(ui.ActionRow(
@@ -191,9 +189,10 @@ def _winner_announce_view(
 
 def _no_winners_view(prize: str, giveaway_url: str) -> ui.LayoutView:
     view = ui.LayoutView(timeout=None)
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
+    c = ui.Container(accent_color=discord.Colour(0xFFA7A7))
+    c.add_item(ui.TextDisplay("### No Winners"))
     c.add_item(ui.TextDisplay(
-        f"{ES('error')} Could not determine a winner for **{prize}** — "
+        f"Could not determine a winner for **{prize}** — "
         "not enough valid participants."
     ))
     c.add_item(ui.ActionRow(
@@ -209,8 +208,8 @@ def _no_winners_view(prize: str, giveaway_url: str) -> ui.LayoutView:
 
 def _giveaway_list_view(entries: list[dict]) -> ui.LayoutView:
     view = ui.LayoutView()
-    c = ui.Container(accent_color=DEFAULT_ACCENT)
-    c.add_item(ui.TextDisplay(f"{ES('gift')} **Active Giveaways**"))
+    c = ui.Container()
+    c.add_item(ui.TextDisplay(f"### Active Giveaways\n-# {len(entries)} total"))
     c.add_item(ui.Separator())
 
     if not entries:

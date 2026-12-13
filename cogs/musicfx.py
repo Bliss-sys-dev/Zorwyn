@@ -8,6 +8,7 @@ Each filter is also a direct command: bassboost, nightcore, vaporwave, slowed,
 from __future__ import annotations
 
 import discord
+from utils.modcard import panel as _clone_panel
 import wavelink
 from discord import ui
 from discord.ext import commands
@@ -17,7 +18,7 @@ ACCENT = discord.Colour(0x000000)
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView()
-    v.add_item(ui.Container(ui.TextDisplay(text), accent_color=ACCENT))
+    v.add_item(_clone_panel(text))
     return v
 
 

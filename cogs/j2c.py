@@ -22,6 +22,7 @@ from typing import Optional
 
 import aiosqlite
 import discord
+from utils.modcard import panel as _clone_panel
 from discord import ui
 from discord.ext import commands
 
@@ -59,7 +60,7 @@ def _parse_buttons(raw: Optional[str]) -> Optional[list]:
 
 def _view(text: str) -> ui.LayoutView:
     v = ui.LayoutView(timeout=None)
-    v.add_item(ui.Container(ui.TextDisplay(emojify(text)), accent_color=ACCENT))
+    v.add_item(_clone_panel(emojify(text)))
     return v
 
 
@@ -178,7 +179,7 @@ class PanelView(ui.LayoutView):
         self.cog = cog
         keys = [k for k in BUTTONS if enabled is None or k in enabled] or list(BUTTONS)
         btns = [self._b(BUTTONS[k][0], f"j2c:{k}", getattr(self, f"_{k}"), BUTTONS[k][1]) for k in keys]
-        box = ui.Container(accent_color=ACCENT)
+        box = ui.Container()
         box.add_item(ui.TextDisplay(emojify(
             "### J2C Control Panel\n-# Controls the voice channel you are currently in. Only the owner can use it.")))
         box.add_item(ui.Separator())
@@ -280,7 +281,7 @@ class _ButtonPicker(ui.LayoutView):
         self.sel = sel
         self.add_item(ui.Container(
             ui.TextDisplay(emojify("### J2C Panel Buttons\n-# Choose which buttons the control panel shows.")),
-            ui.ActionRow(sel), accent_color=ACCENT))
+            ui.ActionRow(sel)))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.author_id:

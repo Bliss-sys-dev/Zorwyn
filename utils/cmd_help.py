@@ -144,8 +144,11 @@ def cmd_usage_view(prefix: str, cmd_name: str) -> ui.LayoutView:
 
     usage, desc, aliases = info
 
-    container = ui.Container(accent_color=BLACK)
+    container = ui.Container()
 
+    container.add_item(ui.TextDisplay(
+        content=f"### {cmd_name}"
+    ))
     container.add_item(ui.TextDisplay(
         content="`<..> <required>` | `[..] [optional]`"
     ))
