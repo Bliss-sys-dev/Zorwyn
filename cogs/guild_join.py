@@ -1,87 +1,55 @@
 import logging as _logging
 import discord
 from discord.ext import commands
-from utils.config import BOT_NAME, DEFAULT_PREFIX, INVITE_URL as INVITE_LINK, SUPPORT_SERVER as SUPPORT_LINK
+from utils.config import (
+    BOT_NAME,
+    DEFAULT_PREFIX,
+    SUPPORT_SERVER as SUPPORT_LINK,
+    WEBSITE,
+)
 from discord import ui
-
-
-from vision.emojis import E as _EMGR, partial as _EMOJI_PARTIAL
-import re as _re
-
-_LOCAL_KEY_MAP = {
-    "success": "SUCCESS",
-    "error": "ERROR",
-    "info": "INFO",
-    "wave": "WAVE",
-    "link": "LINK_ICO",
-}
-
-def E(key: str) -> discord.PartialEmoji:
-    return _EMOJI_PARTIAL(_LOCAL_KEY_MAP.get(key, key.upper()))
-
-def ES(key: str) -> str:
-    return _EMGR[_LOCAL_KEY_MAP.get(key, key.upper())]
 
 
 DEFAULT_ACCENT = discord.Colour(0x000000)
 
-# Spaced-out bot name for the zorwyn-style header  e.g. "Z O R W Y N"
-BOT_SPACED = "  ".join(BOT_NAME.upper())
+
+def _avatar(bot: commands.Bot) -> ui.Thumbnail | None:
+    if bot.user and bot.user.avatar:
+        return ui.Thumbnail(
+            media=discord.UnfurledMediaItem(url=bot.user.display_avatar.url)
+        )
+    return None
+
+
+def _welcome_text(guild: discord.Guild) -> ui.TextDisplay:
+    return ui.TextDisplay(
+        f"# {BOT_NAME}\n\n"
+        f"**Thanks** for adding **{BOT_NAME}** to **{guild.name}**.\n"
+        f"Use `{DEFAULT_PREFIX}help` or `/help` to explore my commands.\n\n"
+        f"-# Need help? Join the [support server]({SUPPORT_LINK})."
+    )
+
+
+def _link_row() -> ui.ActionRow:
+    return ui.ActionRow(
+        ui.Button(label="Support", style=discord.ButtonStyle.link, url=SUPPORT_LINK),
+        ui.Button(label="Dashboard", style=discord.ButtonStyle.link, url=WEBSITE),
+    )
 
 
 class WelcomeDMView(ui.LayoutView):
-    """
-    DM sent to the server owner when the bot joins.
-    Matches the Zorwyn bot screenshot style:
-      - Bold spaced name header
-      - Bot avatar thumbnail
-      - Support + Documentation link buttons
-      - 'Go to <Server>' button
-    """
+    """Minimal DM sent to the server owner when the bot joins."""
 
     def __init__(self, bot: commands.Bot, guild: discord.Guild):
         super().__init__(timeout=None)
 
         c = ui.Container(accent_color=DEFAULT_ACCENT)
-
-        # ── Spaced header title  ─────────────────────────────────────────────
-        header = ui.TextDisplay(
-            f"# {BOT_SPACED}\n\n"
-            f"**Thanks** for adding **{BOT_NAME}** to **{guild.name}**\n"
-            f"You can use `/{DEFAULT_PREFIX}help` or `,{DEFAULT_PREFIX}help` to explore everything I can do!!\n\n"
-            f"You can report any issues at my **[Support Server]({SUPPORT_LINK})**."
-        )
-
-        if bot.user and bot.user.avatar:
-            section = ui.Section(
-                header,
-                accessory=ui.Thumbnail(
-                    media=discord.UnfurledMediaItem(url=bot.user.display_avatar.url)
-                ),
-            )
-            c.add_item(section)
-        else:
-            c.add_item(header)
+        text = _welcome_text(guild)
+        avatar = _avatar(bot)
+        c.add_item(ui.Section(text, accessory=avatar) if avatar else text)
 
         c.add_item(ui.Separator())
-
-        # ── Support + Documentation buttons (matches screenshot) ─────────────
-        c.add_item(ui.ActionRow(
-            ui.Button(
-                label="Support",
-                style=discord.ButtonStyle.link,
-                url=SUPPORT_LINK,
-                emoji="🔗",
-            ),
-            ui.Button(
-                label="Documentation",
-                style=discord.ButtonStyle.link,
-                url=INVITE_LINK,
-                emoji="📄",
-            ),
-        ))
-
-        # ── Go to server button ──────────────────────────────────────────────
+        c.add_item(_link_row())
         c.add_item(ui.ActionRow(
             ui.Button(
                 label=f"Go to {guild.name}"[:80],
@@ -89,7 +57,6 @@ class WelcomeDMView(ui.LayoutView):
                 url=f"https://discord.com/channels/{guild.id}",
             ),
         ))
-
         c.add_item(ui.Separator(visible=False))
         c.add_item(ui.TextDisplay(f"-# {BOT_NAME} • Thanks for choosing us"))
 
@@ -97,51 +64,18 @@ class WelcomeDMView(ui.LayoutView):
 
 
 class WelcomeServerView(ui.LayoutView):
-    """
-    Message posted in the server channel when the bot joins.
-    Same Zorwyn style but server-facing (no 'Go to server' btn needed).
-    """
+    """Same minimal welcome, posted in the server when the bot joins."""
 
     def __init__(self, bot: commands.Bot, guild: discord.Guild):
         super().__init__(timeout=None)
 
         c = ui.Container(accent_color=DEFAULT_ACCENT)
-
-        header = ui.TextDisplay(
-            f"# {BOT_SPACED}\n\n"
-            f"**Thanks** for adding **{BOT_NAME}** to **{guild.name}**\n"
-            f"You can use `/{DEFAULT_PREFIX}help` or `,{DEFAULT_PREFIX}help` to explore everything I can do!!\n\n"
-            f"You can report any issues at my **[Support Server]({SUPPORT_LINK})**."
-        )
-
-        if bot.user and bot.user.avatar:
-            section = ui.Section(
-                header,
-                accessory=ui.Thumbnail(
-                    media=discord.UnfurledMediaItem(url=bot.user.display_avatar.url)
-                ),
-            )
-            c.add_item(section)
-        else:
-            c.add_item(header)
+        text = _welcome_text(guild)
+        avatar = _avatar(bot)
+        c.add_item(ui.Section(text, accessory=avatar) if avatar else text)
 
         c.add_item(ui.Separator())
-
-        c.add_item(ui.ActionRow(
-            ui.Button(
-                label="Support",
-                style=discord.ButtonStyle.link,
-                url=SUPPORT_LINK,
-                emoji="🔗",
-            ),
-            ui.Button(
-                label="Documentation",
-                style=discord.ButtonStyle.link,
-                url=INVITE_LINK,
-                emoji="📄",
-            ),
-        ))
-
+        c.add_item(_link_row())
         c.add_item(ui.Separator(visible=False))
         c.add_item(ui.TextDisplay(f"-# Use `{DEFAULT_PREFIX}help` to get started"))
 
