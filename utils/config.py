@@ -65,12 +65,15 @@ _load_extra_developers()
 TEAM_IDS = _ids(os.getenv("TEAM_IDS", ""))
 CLIENT_ID = os.getenv("CLIENT_ID", "").strip()
 
-SUPPORT_SERVER = os.getenv("SUPPORT_SERVER", "https://discord.gg/YOUR_INVITE")
+_support = (os.getenv("SUPPORT_SERVER") or "").strip()
+if not _support or "YOUR_INVITE" in _support:
+    _support = "https://discord.gg/Nw8UtAaakJ"
+SUPPORT_SERVER = _support
 # Server whose partners are shown on the `stats` Partners page. Empty = found from SUPPORT_SERVER invite.
 HOME_GUILD_ID = _int(os.getenv("HOME_GUILD_ID", "")) or 0
 DASHBOARD_URL = (os.getenv("PUBLIC_URL") or "http://127.0.0.1:8080").strip().rstrip("/")
-WEBSITE = os.getenv("WEBSITE") or DASHBOARD_URL
-STATUS_PAGE = os.getenv("STATUS_PAGE") or (DASHBOARD_URL + "/status")
+WEBSITE = (os.getenv("WEBSITE") or "").strip() or "https://zorwyn-bot.netlify.app/"
+STATUS_PAGE = (os.getenv("STATUS_PAGE") or "").strip() or "https://zorwyn.onrender.com/"
 
 INVITE_URL = os.getenv("INVITE_URL") or (
     f"https://discord.com/oauth2/authorize?client_id={CLIENT_ID or '1579597705838207282'}"

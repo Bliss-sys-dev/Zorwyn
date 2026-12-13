@@ -4,6 +4,7 @@ from discord.ext import commands
 from utils.config import (
     BOT_NAME,
     DEFAULT_PREFIX,
+    STATUS_PAGE,
     SUPPORT_SERVER as SUPPORT_LINK,
     WEBSITE,
 )
@@ -47,7 +48,8 @@ def _link_row() -> ui.ActionRow:
     support = _support_url()
     if support:
         buttons.append(ui.Button(label="Support", style=discord.ButtonStyle.link, url=support))
-    buttons.append(ui.Button(label="Status", style=discord.ButtonStyle.link, url=WEBSITE))
+    buttons.append(ui.Button(label="Website", style=discord.ButtonStyle.link, url=WEBSITE))
+    buttons.append(ui.Button(label="Status", style=discord.ButtonStyle.link, url=STATUS_PAGE))
     return ui.ActionRow(*buttons)
 
 
